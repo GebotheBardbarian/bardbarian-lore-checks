@@ -26,12 +26,14 @@ section.secret.bb-lore-answer {
   padding-left: 0.6em;
 }
 section.secret.bb-lore-answer::after {
-  content: "Lore Check answer: " attr(data-lore-check) attr(data-lore-known);
+  content: attr(data-lore-check) attr(data-lore-known);
   display: block; margin: 0.1em 0 0.4em; /* at the bottom, clear of the core Reveal button */
   font-size: var(--font-size-11, 11px); font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--bb-lore-accent);
 }
-section.secret.bb-lore-answer:not([data-lore-check])::after { content: "Lore Check answer"; }
+section.secret.bb-lore-answer:not([data-lore-check])::after { content: "Lore Check"; }
+/* Core's Reveal button would show the block to every player at once; lore is revealed per character instead. */
+section.secret.bb-lore-answer > button.reveal { display: none; }
 
 /* A Secret block this player unlocked */
 section.secret.bb-lore-recalled { --bb-lore-accent: var(--color-level-success, #3c9a3c); }

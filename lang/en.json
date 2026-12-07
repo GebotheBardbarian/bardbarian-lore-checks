@@ -3,46 +3,51 @@
     "Settings": {
       "Lock": {
         "Name": "Lock Failed Checks",
-        "Hint": "After a character fails a check, it stays locked for them until a GM unlocks it."
+        "Hint": "A character who fails a check can't roll it again until a GM unlocks it. To unlock, click their red name next to the check."
       },
       "Share": {
         "Name": "Offer to Share with Party",
-        "Hint": "When a player passes a check, the GM gets a prompt to share the answer with the whole party."
+        "Hint": "When a player passes a check, the GM is asked whether to share the lore with the party (every player with an assigned character)."
       }
     },
     "Label": "{check} DC {dc}",
+    "AnswerTag": "Lore Check: {label}",
     "Tooltip": {
-      "Roll": "Roll to see what your character knows.",
+      "Roll": "Roll to see what you know.",
+      "RollGM": "Roll for your selected tokens.",
       "Known": "You know this. Click to read it.",
-      "KnownSecret": "You know this. It's shown on this page.",
-      "Locked": "{name} already tried this one.",
-      "Share": "Show the answer to the party",
-      "Open": "Open the answer page",
-      "KnownPassed": "{who} can see this. {name} passed ({total}). Click to hide it again.",
-      "KnownShared": "{who} can see this. Click to hide it again.",
-      "Unlock": "{name} failed ({total}). Click to let them try again.",
-      "Visible": "Every player can already see the answer page. Set its default ownership to None to hide it."
+      "KnownSecret": "You know this: see below.",
+      "Locked": "You don't recall this information. You'll have to jog your memory.",
+      "Share": "Share this lore with the party",
+      "Open": "Open the lore page",
+      "KnownPassed": "{name} knows this lore ({check} {total}). Click to hide it from them again.",
+      "KnownShared": "{name} knows this lore (shared). Click to hide it from them again.",
+      "Unlock": "{name} failed ({check} {total}). Click to let them try again.",
+      "Visible": "Every player can already see the lore page. Set its ownership for All Players to None to hide it."
     },
     "Warn": {
       "NoGM": "A GM needs to be logged in for lore checks.",
-      "NoActor": "Pick a character first.",
+      "NoActor": "Set your character in User Configuration first.",
       "NoToken": "Select a token to roll for.",
       "Locked": "{name} already tried this one.",
-      "Missing": "The answer for this lore check can't be found.",
-      "StillVisible": "{name} can still see the answer page through its default ownership."
+      "Missing": "The lore for this check can't be found.",
+      "StillVisible": "{name} can still see the lore page, because its ownership for All Players lets them."
     },
     "Notify": {
       "Pass": "{name} recalls something.",
+      "PassPage": "{name} recalls something. Click the check to read it.",
+      "PassSecret": "{name} recalls something. It's now shown on this page.",
       "Fail": "{name} doesn't recall anything useful.",
-      "Shared": "Answer shown to the party.",
+      "Shared": "Lore shared with the party.",
       "Unlocked": "{name} can try again.",
-      "Hidden": "Hidden from {name} again."
+      "Hidden": "Lore hidden from {name} again."
     },
     "KnownBy": " · Known by {list}",
-    "KnownByNone": " · No players yet",
+    "KnownByNone": " · Known by no one yet",
     "ShareDialog": {
       "Title": "Share with Party?",
-      "Body": "<strong>{name}</strong> passed {check}: {topic}. Share the answer with the whole party?",
+      "Body": "<strong>{name}</strong> passed “{check}” ({topic}). Share this lore with the whole party?",
+      "Manual": "Share this lore with every character in the party?",
       "Yes": "Share",
       "No": "Not Now"
     },
@@ -52,18 +57,19 @@
       "Skills": "Skills",
       "Abilities": "Abilities",
       "DC": "DC",
-      "Type": "Answer",
+      "Type": "Lore type",
       "TypeSecret": "Secret block on this page",
       "TypePage": "Separate journal page",
       "Page": "Page in this journal",
-      "Uuid": "Or page UUID",
-      "Hide": "Hide that page from players",
+      "Uuid": "Or a page UUID",
+      "Hide": "Hide the lore page from players",
+      "PageHint": "Each player who passes gets access to that page. Use a UUID for a page in another journal.",
       "Label": "Button text",
-      "LabelHint": "Optional. Default: History DC 15",
-      "Hint": "A Secret block is added below for the answer. Players who pass see only their own unlocked answers.",
-      "SecretText": "Answer goes here.",
+      "LabelHint": "Optional. Defaults to the check and DC.",
+      "Hint": "Adds a Secret block below for the lore. Each player sees it only after they pass.",
+      "SecretText": "Lore goes here.",
       "Ok": "Add Check",
-      "NoPage": "Pick a page for the answer."
+      "NoPage": "Pick a page for the lore."
     }
   }
 }
