@@ -1,0 +1,69 @@
+{
+  "BBLORE": {
+    "Settings": {
+      "Lock": {
+        "Name": "Lock Failed Checks",
+        "Hint": "After a character fails a check, it stays locked for them until a GM unlocks it."
+      },
+      "Share": {
+        "Name": "Offer to Share with Party",
+        "Hint": "When a player passes a check, the GM gets a prompt to share the answer with the whole party."
+      }
+    },
+    "Label": "{check} DC {dc}",
+    "Tooltip": {
+      "Roll": "Roll to see what your character knows.",
+      "Known": "You know this. Click to read it.",
+      "KnownSecret": "You know this. It's shown on this page.",
+      "Locked": "{name} already tried this one.",
+      "Share": "Show the answer to the party",
+      "Open": "Open the answer page",
+      "KnownPassed": "{who} can see this. {name} passed ({total}). Click to hide it again.",
+      "KnownShared": "{who} can see this. Click to hide it again.",
+      "Unlock": "{name} failed ({total}). Click to let them try again.",
+      "Visible": "Every player can already see the answer page. Set its default ownership to None to hide it."
+    },
+    "Warn": {
+      "NoGM": "A GM needs to be logged in for lore checks.",
+      "NoActor": "Pick a character first.",
+      "NoToken": "Select a token to roll for.",
+      "Locked": "{name} already tried this one.",
+      "Missing": "The answer for this lore check can't be found.",
+      "StillVisible": "{name} can still see the answer page through its default ownership."
+    },
+    "Notify": {
+      "Pass": "{name} recalls something.",
+      "Fail": "{name} doesn't recall anything useful.",
+      "Shared": "Answer shown to the party.",
+      "Unlocked": "{name} can try again.",
+      "Hidden": "Hidden from {name} again."
+    },
+    "KnownBy": " · Known by {list}",
+    "KnownByNone": " · No players yet",
+    "ShareDialog": {
+      "Title": "Share with Party?",
+      "Body": "<strong>{name}</strong> passed {check}: {topic}. Share the answer with the whole party?",
+      "Yes": "Share",
+      "No": "Not Now"
+    },
+    "Insert": {
+      "Title": "Add Lore Check",
+      "Check": "Check",
+      "Skills": "Skills",
+      "Abilities": "Abilities",
+      "DC": "DC",
+      "Type": "Answer",
+      "TypeSecret": "Secret block on this page",
+      "TypePage": "Separate journal page",
+      "Page": "Page in this journal",
+      "Uuid": "Or page UUID",
+      "Hide": "Hide that page from players",
+      "Label": "Button text",
+      "LabelHint": "Optional. Default: History DC 15",
+      "Hint": "A Secret block is added below for the answer. Players who pass see only their own unlocked answers.",
+      "SecretText": "Answer goes here.",
+      "Ok": "Add Check",
+      "NoPage": "Pick a page for the answer."
+    }
+  }
+}

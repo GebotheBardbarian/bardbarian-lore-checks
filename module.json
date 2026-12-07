@@ -1,0 +1,40 @@
+{
+  "id": "bardbarian-lore-checks",
+  "title": "Bardbarian's Lore Checks",
+  "description": "Bardbarian's knowledge checks for journal pages. A player rolls from a journal page, and on a pass they alone see the answer, in a Secret block or a hidden page. A GM must be logged in.",
+  "version": "0.2.0",
+  "authors": [
+    {
+      "name": "Bardbarian"
+    }
+  ],
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14.371"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "5.0"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "styles": [
+    "styles/lore-checks.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "socket": true
+}

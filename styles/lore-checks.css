@@ -1,0 +1,41 @@
+/* Bardbarian's Lore Checks */
+.bb-lore-check .bb-lore-gm { margin-left: 0.3em; }
+.bb-lore-check .bb-lore-gm::before,
+.bb-lore-check .bb-lore-try::before { content: none !important; display: none !important; }
+.bb-lore-check .bb-lore-warn { margin-left: 0.35em; color: var(--color-level-warning, #ee9b3a); }
+.bb-lore-check .bb-lore-try {
+  margin-left: 0.4em; padding: 0 0.35em; border-radius: 3px;
+  font-size: var(--font-size-12, 12px); font-style: italic; white-space: nowrap; opacity: 0.85;
+  border: 1px solid currentColor;
+}
+.bb-lore-check .bb-lore-try i { margin-right: 0.25em; font-style: normal; }
+.bb-lore-check .bb-lore-try.bb-pass { color: var(--color-level-success, #3c9a3c); cursor: pointer; }
+.bb-lore-check .bb-lore-try.bb-pass:hover i::before { content: "\f070"; } /* eye-slash */
+.bb-lore-check .bb-lore-try.bb-fail { color: var(--color-level-error, #c0392b); cursor: pointer; }
+.bb-lore-check .bb-lore-try.bb-fail:hover i::before { content: "\f3c1"; } /* lock-open */
+.bb-lore-check.bb-known .bb-lore-roll i { color: var(--color-level-success, #3c9a3c); }
+.bb-lore-check.bb-known .bb-lore-roll i::before { content: "\f518"; } /* book-open */
+.bb-lore-check.bb-locked .bb-lore-roll { opacity: 0.55; cursor: not-allowed; }
+.bb-lore-check.bb-missing .bb-lore-roll { opacity: 0.55; text-decoration: line-through; }
+
+/* Secret blocks that hold a lore check answer (GM view and editor) */
+section.secret.bb-lore-answer {
+  --bb-lore-accent: #c9a227;
+  border-left: 3px solid var(--bb-lore-accent);
+  background: color-mix(in srgb, var(--bb-lore-accent) 12%, transparent);
+  padding-left: 0.6em;
+}
+section.secret.bb-lore-answer::after {
+  content: "Lore Check answer: " attr(data-lore-check) attr(data-lore-known);
+  display: block; margin: 0.1em 0 0.4em; /* at the bottom, clear of the core Reveal button */
+  font-size: var(--font-size-11, 11px); font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--bb-lore-accent);
+}
+section.secret.bb-lore-answer:not([data-lore-check])::after { content: "Lore Check answer"; }
+
+/* A Secret block this player unlocked */
+section.secret.bb-lore-recalled { --bb-lore-accent: var(--color-level-success, #3c9a3c); }
+section.secret.bb-lore-recalled::after { content: none; display: none; }
+
+/* Add Lore Check dialog */
+.bb-lore-insert .hint { font-size: var(--font-size-12, 12px); opacity: 0.8; }
