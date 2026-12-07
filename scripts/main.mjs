@@ -1,33 +1,30 @@
 // Bardbarian's Lore Checks
-// Usage: @LoreCheck[his dc=15 page=<page id or UUID>]{Label} or @LoreCheck[his dc=15 secret=<id>]{Label}
+// Usage: @LoreCheck[his dc=15 page=<page id or UUID>]{Label} or @LoreCheck[his dc=10,15 secret=<id>,<id>]{Label}
 
 const MODULE = "bardbarian-lore-checks";
 const SOCKET = `module.${MODULE}`;
 const L = (key, data) => data ? game.i18n.format(`BBLORE.${key}`, data) : game.i18n.localize(`BBLORE.${key}`);
 const OBSERVER = () => CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;
+const PATTERN = /@LoreCheck\[(?<config>[^\]]+)](?:{(?<label>[^}]+)})?/gi;
+const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
 Hooks.once("init", () => {
-  game.settings.register(MODULE, "lockFailed", {
-    name: "BBLORE.Settings.Lock.Name",
-    hint: "BBLORE.Settings.Lock.Hint",
+  const setting = (key, defaultValue) => game.settings.register(MODULE, key, {
+    name: `BBLORE.Settings.${key}.Name`,
+    hint: `BBLORE.Settings.${key}.Hint`,
     scope: "world",
     config: true,
     type: Boolean,
-    default: true
+    default: defaultValue
   });
-
-  game.settings.register(MODULE, "offerShare", {
-    name: "BBLORE.Settings.Share.Name",
-    hint: "BBLORE.Settings.Share.Hint",
-    scope: "world",
-    config: true,
-    type: Boolean,
-    default: false
-  });
+  setting("lockFailed", true);
+  setting("offerShare", false);
+  setting("chatCard", true);
+  setting("privateRolls", false);
 
   CONFIG.TextEditor.enrichers.push({
     id: `${MODULE}.lore-check`,
-    pattern: /@LoreCheck\[(?<config>[^\]]+)](?:{(?<label>[^}]+)})?/gi,
+    pattern: PATTERN,
     enricher: enrichLoreCheck,
     onRender: onRenderLoreCheck
   });
@@ -45,7 +42,7 @@ Hooks.once("ready", () => {
     if ( (data?.action === "record") && game.users.activeGM?.isSelf ) handleRequest(data);
     else if ( (data?.action === "offerShare") && game.user.isGM ) offerShare(data);
   });
-  game.modules.get(MODULE).api = { handleRequest, partyUsers };
+  game.modules.get(MODULE).api = { handleRequest, partyUsers, openTracker: () => LoreTracker.open() };
 });
 
 Hooks.on("getProseMirrorMenuItems", (menu, items) => {
@@ -62,66 +59,18 @@ Hooks.on("getProseMirrorMenuItems", (menu, items) => {
   });
 });
 
-function revealedSecrets(page) {
-  return page?.getFlag?.(MODULE, "revealed") ?? {};
-}
-
-function secretKnown(page, secretId, user=game.user) {
-  return (revealedSecrets(page)[secretId] ?? []).includes(user.id);
-}
-
-function checkKeyOf(config) {
-  return config.skill ?? config.ability;
-}
-
-function checkTries(source, lore, check) {
-  const tries = source.getFlag(MODULE, `attempts.${lore}.${check}`) ?? {};
-  return (tries && !("name" in tries)) ? tries : {};
-}
-
-function loreTries(source, lore) {
-  const out = [];
-  for ( const [k, v] of Object.entries(source.getFlag(MODULE, `attempts.${lore}`) ?? {}) ) {
-    if ( !v ) continue;
-    if ( "name" in v ) { out.push({ ...v, path: `attempts.${lore}.${k}` }); continue; }
-    for ( const [actorId, t] of Object.entries(v) ) if ( t ) out.push({ ...t, path: `attempts.${lore}.${k}.${actorId}` });
-  }
-  return out;
-}
-
-function revealOwnSecrets(content, options) {
-  const page = options.relativeTo;
-  if ( !content || (page?.documentName !== "JournalEntryPage") ) return content;
-  const checks = new Map();
-  for ( const m of String(content).matchAll(/@LoreCheck\[(?<config>[^\]]+)]/gi) ) {
-    const config = parseConfig(m.groups.config);
-    if ( !config.secret ) continue;
-    const labels = checks.get(config.secret) ?? [];
-    labels.push(L("Label", { check: checkName(config), dc: config.dc }));
-    checks.set(config.secret, labels);
-  }
-  if ( !checks.size ) return content;
-  const unlocked = options.secrets ? [] : Object.entries(revealedSecrets(page))
-    .filter(([, users]) => users?.includes(game.user.id)).map(([id]) => id);
-
-  const div = document.createElement("template");
-  div.innerHTML = String(content);
-  for ( const [id, labels] of checks ) {
-    const section = div.content.querySelector(`section.secret#${CSS.escape(id)}`);
-    if ( !section ) continue;
-    section.classList.add("bb-lore-answer");
-    const label = game.i18n.getListFormatter({ type: "disjunction" }).format([...new Set(labels)]);
-    section.dataset.loreCheck = L("AnswerTag", { label });
-    if ( game.user.isGM ) {
-      const tries = loreTries(page, id);
-      const known = knownUsers({ source: page, secret: id }).map(u => knownName(u, tries));
-      section.dataset.loreKnown = known.length
-        ? L("KnownBy", { list: game.i18n.getListFormatter().format(known) }) : L("KnownByNone");
-    }
-    if ( unlocked.includes(id) ) section.classList.add("revealed", "bb-lore-recalled");
-  }
-  return div.innerHTML;
-}
+Hooks.on("renderJournalDirectory", (app, html) => {
+  if ( !game.user.isGM ) return;
+  const root = html instanceof HTMLElement ? html : html[0];
+  const actions = root?.querySelector(".header-actions");
+  if ( !actions || actions.querySelector(".bb-lore-tracker-open") ) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "bb-lore-tracker-open";
+  button.innerHTML = `<i class="fa-solid fa-book-open-reader" inert></i> ${L("Tracker.Button")}`;
+  button.addEventListener("click", () => LoreTracker.open());
+  actions.append(button);
+});
 
 function parseConfig(text) {
   const config = { values: [] };
@@ -131,24 +80,43 @@ function parseConfig(text) {
     else config[key.toLowerCase()] = value.replace(/(^"|"$)/g, "");
   }
   const lookup = CONFIG.DND5E.enrichmentLookup;
+  const dcs = config.dc ? String(config.dc).split(",").map(Number) : [];
   for ( const value of config.values ) {
     const slug = value.slugify({ strict: true });
     if ( value in CONFIG.DND5E.skills ) config.skill = value;
     else if ( value in CONFIG.DND5E.abilities ) config.ability = value;
     else if ( slug in lookup.skills ) config.skill = lookup.skills[slug].key ?? slug;
     else if ( slug in lookup.abilities ) config.ability = lookup.abilities[slug].key ?? slug;
-    else if ( Number.isNumeric(value) ) config.dc = Number(value);
+    else if ( Number.isNumeric(value) ) dcs.push(Number(value));
   }
   if ( config.skill && !(config.skill in CONFIG.DND5E.skills) ) {
-    const slug = config.skill.slugify({ strict: true });
-    config.skill = lookup.skills[slug]?.key ?? slug;
+    config.skill = lookup.skills[config.skill.slugify({ strict: true })]?.key ?? config.skill;
   }
   if ( config.ability && !(config.ability in CONFIG.DND5E.abilities) ) {
-    const slug = config.ability.slugify({ strict: true });
-    config.ability = lookup.abilities[slug]?.key ?? slug;
+    config.ability = lookup.abilities[config.ability.slugify({ strict: true })]?.key ?? config.ability;
   }
-  if ( config.dc !== undefined ) config.dc = Number(config.dc);
+  config.dcs = dcs.filter(Number.isFinite);
+  config.dc = config.dcs.length ? Math.min(...config.dcs) : undefined;
+  config.secrets = config.secret ? config.secret.split(",").map(s => s.trim()).filter(Boolean) : [];
+  config.secret = config.secrets[0];
+  config.adv = config.adv ? config.adv.split(",").map(s => s.trim().slugify({ strict: true })).filter(Boolean) : [];
   return config;
+}
+
+function tiersOf(config) {
+  return config.secrets.map((id, i) => ({ id, dc: config.dcs[i] ?? config.dcs.at(-1) }));
+}
+
+function checkKeyOf(config) {
+  return config.skill ?? config.ability;
+}
+
+function checkName(config) {
+  return config.skill ? CONFIG.DND5E.skills[config.skill]?.label : CONFIG.DND5E.abilities[config.ability]?.label;
+}
+
+function checkLabel(config) {
+  return L("Label", { check: checkName(config), dc: config.dc });
 }
 
 function resolveAnswer(ref, relativeTo) {
@@ -159,56 +127,180 @@ function resolveAnswer(ref, relativeTo) {
   return entry?.pages.get(ref) ?? entry?.pages.getName(ref) ?? null;
 }
 
-function checkName(config) {
-  return config.skill ? CONFIG.DND5E.skills[config.skill]?.label : CONFIG.DND5E.abilities[config.ability]?.label;
-}
-
-function answerTag(config) {
-  return L("AnswerTag", { label: L("Label", { check: checkName(config), dc: config.dc }) });
+function checksOn(page) {
+  const out = [];
+  for ( const m of (page?.text?.content ?? "").matchAll(PATTERN) ) {
+    const config = parseConfig(m.groups.config);
+    const valid = (config.skill in CONFIG.DND5E.skills) || (config.ability in CONFIG.DND5E.abilities);
+    if ( valid && Number.isFinite(config.dc) && (config.page || config.secret) ) out.push({ config, label: m.groups.label });
+  }
+  return out;
 }
 
 function findCheck(source, { secret, answerUuid, skill, ability }) {
-  const content = source?.text?.content ?? "";
-  for ( const m of content.matchAll(/@LoreCheck\[(?<config>[^\]]+)](?:{(?<label>[^}]+)})?/gi) ) {
-    const config = parseConfig(m.groups.config);
-    if ( !Number.isNumeric(config.dc) ) continue;
-    if ( (skill || ability) && ((config.skill ?? null) !== (skill ?? null)
-      || (config.ability ?? null) !== (ability ?? null)) ) continue;
-    if ( secret && (config.secret === secret) ) return { config, label: m.groups.label };
-    if ( answerUuid && config.page && (resolveAnswer(config.page, source)?.uuid === answerUuid) ) {
-      return { config, label: m.groups.label };
+  return checksOn(source).find(({ config }) => {
+    if ( (config.skill ?? null) !== (skill ?? null) || (config.ability ?? null) !== (ability ?? null) ) return false;
+    if ( secret ) return config.secret === secret;
+    return !!config.page && (resolveAnswer(config.page, source)?.uuid === answerUuid);
+  }) ?? null;
+}
+
+function revealedSecrets(page) {
+  return page?.getFlag?.(MODULE, "revealed") ?? {};
+}
+
+function knowsSecret(page, ids, user=game.user) {
+  const revealed = revealedSecrets(page);
+  return ids.some(id => (revealed[id] ?? []).includes(user.id));
+}
+
+function checkTries(source, lore, check) {
+  return source.getFlag(MODULE, `attempts.${lore}.${check}`) ?? {};
+}
+
+function loreTries(source, lore) {
+  const out = [];
+  for ( const [check, tries] of Object.entries(source.getFlag(MODULE, `attempts.${lore}`) ?? {}) ) {
+    for ( const [actorId, t] of Object.entries(tries ?? {}) ) {
+      if ( t ) out.push({ ...t, path: `attempts.${lore}.${check}.${actorId}` });
     }
   }
-  return null;
+  return out;
+}
+
+function isLocked(entry) {
+  return !!entry && !entry.success && game.settings.get(MODULE, "lockFailed");
+}
+
+function knownUsers({ source, answer, secrets=[] }) {
+  const players = game.users.filter(u => !u.isGM);
+  if ( secrets.length ) return players.filter(u => knowsSecret(source, secrets, u));
+  return answer ? players.filter(u => answer.testUserPermission(u, OBSERVER())) : [];
+}
+
+function knownName(user, tries=[]) {
+  const passed = tries.find(t => t.success && (t.userId === user.id));
+  return passed?.name ?? user.character?.name ?? user.name;
+}
+
+function playerOwners(actor) {
+  return game.users.filter(u => !u.isGM && actor.testUserPermission(u, "OWNER"));
+}
+
+function partyUsers() {
+  return game.users.filter(u => !u.isGM && u.character);
+}
+
+function privateMode() {
+  return ("blind" in (CONFIG.ChatMessage.modes ?? {})) ? "blind" : CONST.DICE_ROLL_MODES.BLIND;
+}
+
+function playerActor() {
+  return game.user.character ?? canvas?.tokens?.controlled.find(t => t.actor?.isOwner)?.actor ?? null;
+}
+
+function playersCanSee(page) {
+  let level = page.ownership.default;
+  if ( level === CONST.DOCUMENT_OWNERSHIP_LEVELS.INHERIT ) level = page.parent.ownership.default;
+  return level >= OBSERVER();
+}
+
+function advantageSource(actor, adv) {
+  if ( !actor || !adv?.length ) return null;
+  return actor.items.find(i => ["background", "class", "subclass", "race"].includes(i.type)
+    && (adv.includes(i.system.identifier) || adv.includes(i.name.slugify({ strict: true })))) ?? null;
+}
+
+function openPage(page) {
+  const entry = page.parent;
+  if ( !entry.visible && page.testUserPermission(game.user, OBSERVER()) ) entry._temporaryObserver = true;
+  const sheet = entry.sheet;
+  if ( sheet instanceof foundry.applications.api.ApplicationV2 ) sheet.render({ force: true, pageId: page.id });
+  else sheet.render(true, { pageId: page.id });
+}
+
+async function grant({ source, answer, secrets=[] }, users) {
+  if ( secrets.length ) {
+    const revealed = revealedSecrets(source);
+    const update = {};
+    for ( const id of secrets ) {
+      const current = revealed[id] ?? [];
+      const ids = [...new Set([...current, ...users.map(u => u.id)])];
+      if ( ids.length !== current.length ) update[`flags.${MODULE}.revealed.${id}`] = ids;
+    }
+    if ( !foundry.utils.isEmpty(update) ) await source.update(update);
+    return;
+  }
+  const update = {};
+  for ( const user of users ) {
+    if ( (answer.ownership[user.id] ?? -Infinity) < OBSERVER() ) update[`ownership.${user.id}`] = OBSERVER();
+  }
+  if ( !foundry.utils.isEmpty(update) ) await answer.update(update);
+}
+
+function revealOwnSecrets(content, options) {
+  const page = options.relativeTo;
+  if ( !content || (page?.documentName !== "JournalEntryPage") || !String(content).includes("@LoreCheck") ) return content;
+  const blocks = new Map();
+  for ( const m of String(content).matchAll(PATTERN) ) {
+    const config = parseConfig(m.groups.config);
+    for ( const tier of tiersOf(config) ) {
+      const block = blocks.get(tier.id) ?? { labels: [], lore: config.secret };
+      block.labels.push(L("Label", { check: checkName(config), dc: tier.dc }));
+      blocks.set(tier.id, block);
+    }
+  }
+  if ( !blocks.size ) return content;
+  const revealed = options.secrets ? {} : revealedSecrets(page);
+
+  const template = document.createElement("template");
+  template.innerHTML = String(content);
+  const or = game.i18n.getListFormatter({ type: "disjunction" });
+  for ( const [id, { labels, lore }] of blocks ) {
+    const section = template.content.querySelector(`section.secret#${CSS.escape(id)}`);
+    if ( !section ) continue;
+    section.classList.add("bb-lore-answer");
+    section.dataset.loreCheck = L("AnswerTag", { label: or.format([...new Set(labels)]) });
+    if ( game.user.isGM ) {
+      const tries = loreTries(page, lore);
+      const known = knownUsers({ source: page, secrets: [id] }).map(u => knownName(u, tries));
+      section.dataset.loreKnown = known.length
+        ? L("KnownBy", { list: game.i18n.getListFormatter().format(known) }) : L("KnownByNone");
+    }
+    if ( (revealed[id] ?? []).includes(game.user.id) ) section.classList.add("revealed", "bb-lore-recalled");
+  }
+  return template.innerHTML;
 }
 
 async function enrichLoreCheck(match, options) {
   const config = parseConfig(match.groups.config);
   const source = options.relativeTo;
   const validCheck = (config.skill in CONFIG.DND5E.skills) || (config.ability in CONFIG.DND5E.abilities);
-  if ( !validCheck || !Number.isNumeric(config.dc) || (source?.documentName !== "JournalEntryPage")
+  if ( !validCheck || !Number.isFinite(config.dc) || (source?.documentName !== "JournalEntryPage")
     || (!config.page && !config.secret) ) {
-    console.warn(`${MODULE} | Could not build lore check from "${match[0]}".`);
+    console.warn(`${MODULE} | Could not build a lore check from "${match[0]}".`);
     return null;
   }
 
   const answer = config.secret ? null : resolveAnswer(config.page, source);
   const key = config.secret ?? answer?.id;
+  const check = checkKeyOf(config);
 
   const group = document.createElement("span");
   group.classList.add("roll-link-group", "bb-lore-check");
   group.dataset.source = source.uuid;
-  if ( config.secret ) group.dataset.secret = config.secret;
+  if ( config.secret ) group.dataset.secrets = config.secrets.join(",");
   else if ( answer ) group.dataset.answer = answer.uuid;
   if ( config.skill ) group.dataset.skill = config.skill;
   else group.dataset.ability = config.ability;
   group.dataset.dc = config.dc;
+  if ( config.adv.length ) group.dataset.adv = config.adv.join(",");
 
   const link = document.createElement("a");
   link.classList.add("roll-link", "bb-lore-roll");
   link.dataset.bbAction = "roll";
   link.innerHTML = '<i class="fa-solid fa-book-open-reader" inert></i>';
-  link.append(match.groups.label ?? L("Label", { check: checkName(config), dc: config.dc }));
+  link.append(match.groups.label ?? checkLabel(config));
   group.append(link);
 
   if ( !key ) {
@@ -217,12 +309,13 @@ async function enrichLoreCheck(match, options) {
     return group;
   }
 
-  const check = checkKeyOf(config);
   const tries = checkTries(source, key, check);
 
   if ( game.user.isGM ) {
-    const allTries = loreTries(source, key);
-    link.dataset.tooltip = L("Tooltip.RollGM");
+    const notes = [L("Tooltip.RollGM")];
+    if ( config.secrets.length > 1 ) notes.push(L("Tooltip.Tiers", { dcs: config.dcs.join(", ") }));
+    if ( config.adv.length ) notes.push(L("Tooltip.AdvFor", { list: config.adv.join(", ") }));
+    link.dataset.tooltip = notes.join(" ");
     if ( answer ) group.append(gmButton("open", "fa-solid fa-eye", L("Tooltip.Open")));
     group.append(gmButton("share", "fa-solid fa-users", L("Tooltip.Share")));
     if ( answer && playersCanSee(answer) ) {
@@ -231,44 +324,34 @@ async function enrichLoreCheck(match, options) {
       warn.dataset.tooltip = L("Tooltip.Visible");
       group.append(warn);
     }
-    for ( const user of knownUsers({ source, answer, secret: config.secret }) ) {
+    const allTries = loreTries(source, key);
+    for ( const user of knownUsers({ source, answer, secrets: config.secrets }) ) {
       const passed = allTries.find(t => t.success && (t.userId === user.id));
       const name = knownName(user, allTries);
-      const chip = document.createElement("a");
-      chip.className = "bb-lore-try bb-pass";
-      chip.dataset.bbAction = "hide";
-      chip.dataset.userId = user.id;
-      chip.innerHTML = '<i class="fa-solid fa-eye" inert></i>';
-      chip.append(name);
-      chip.dataset.tooltip = passed
+      group.append(chip("bb-pass", "fa-solid fa-eye", name, "hide", { userId: user.id }, passed
         ? L("Tooltip.KnownPassed", { name, check: passed.check ?? checkName(config), total: passed.total })
-        : L("Tooltip.KnownShared", { name });
-      group.append(chip);
+        : L("Tooltip.KnownShared", { name })));
     }
     for ( const [actorId, t] of Object.entries(tries) ) {
       if ( t.success ) continue;
-      const chip = document.createElement("a");
-      chip.className = "bb-lore-try bb-fail";
-      chip.dataset.actorId = actorId;
-      chip.dataset.check = check;
-      chip.innerHTML = '<i class="fa-solid fa-lock" inert></i>';
-      chip.append(t.name);
-      chip.dataset.bbAction = "unlock";
-      chip.dataset.tooltip = L("Tooltip.Unlock", { name: t.name, check: t.check ?? checkName(config), total: t.total });
-      group.append(chip);
+      group.append(chip("bb-fail", "fa-solid fa-lock", t.name, "unlock", { actorId, check },
+        L("Tooltip.Unlock", { name: t.name, check: t.check ?? checkName(config), total: t.total })));
     }
     return group;
   }
 
   const actor = playerActor();
-  const known = answer ? answer.testUserPermission(game.user, OBSERVER()) : secretKnown(source, key);
+  const known = answer ? answer.testUserPermission(game.user, OBSERVER()) : knowsSecret(source, config.secrets);
   if ( known ) {
     group.classList.add("bb-known");
     link.dataset.tooltip = L(answer ? "Tooltip.Known" : "Tooltip.KnownSecret");
   } else if ( actor && isLocked(tries[actor.id]) ) {
     group.classList.add("bb-locked");
     link.dataset.tooltip = L("Tooltip.Locked");
-  } else link.dataset.tooltip = L("Tooltip.Roll");
+  } else {
+    const adv = advantageSource(actor, config.adv);
+    link.dataset.tooltip = adv ? L("Tooltip.RollAdv", { source: adv.name }) : L("Tooltip.Roll");
+  }
   return group;
 }
 
@@ -282,6 +365,17 @@ function gmButton(action, icon, tooltip) {
   return a;
 }
 
+function chip(cls, icon, text, action, data, tooltip) {
+  const a = document.createElement("a");
+  a.className = `bb-lore-try ${cls}`;
+  a.dataset.bbAction = action;
+  Object.assign(a.dataset, data);
+  a.dataset.tooltip = tooltip;
+  a.innerHTML = `<i class="${icon}" inert></i>`;
+  a.append(text);
+  return a;
+}
+
 function onRenderLoreCheck(element) {
   for ( const button of element.querySelectorAll("[data-bb-action]") ) {
     button.addEventListener("click", event => {
@@ -292,71 +386,12 @@ function onRenderLoreCheck(element) {
   }
 }
 
-function isLocked(entry) {
-  return !!entry && !entry.success && game.settings.get(MODULE, "lockFailed");
-}
-
-function playersCanSee(page) {
-  let level = page.ownership.default;
-  if ( level === CONST.DOCUMENT_OWNERSHIP_LEVELS.INHERIT ) level = page.parent.ownership.default;
-  return level >= OBSERVER();
-}
-
-function playerActor() {
-  return game.user.character ?? canvas?.tokens?.controlled.find(t => t.actor?.isOwner)?.actor ?? null;
-}
-
-function knownUsers({ source, answer, secret }) {
-  const players = game.users.filter(u => !u.isGM);
-  if ( secret ) {
-    const ids = revealedSecrets(source)[secret] ?? [];
-    return players.filter(u => ids.includes(u.id));
-  }
-  return answer ? players.filter(u => answer.testUserPermission(u, OBSERVER())) : [];
-}
-
-function knownName(user, tries={}) {
-  const passed = Object.values(tries).find(t => t.success && (t.userId === user.id));
-  return passed?.name ?? user.character?.name ?? user.name;
-}
-
-function playerOwners(actor) {
-  return game.users.filter(u => !u.isGM && actor.testUserPermission(u, "OWNER"));
-}
-
-function partyUsers() {
-  return game.users.filter(u => !u.isGM && u.character);
-}
-
-function openPage(page) {
-  const entry = page.parent;
-  if ( !entry.visible && page.testUserPermission(game.user, OBSERVER()) ) entry._temporaryObserver = true;
-  const sheet = entry.sheet;
-  if ( sheet instanceof foundry.applications.api.ApplicationV2 ) sheet.render({ force: true, pageId: page.id });
-  else sheet.render(true, { pageId: page.id });
-}
-
-async function grant({ source, answer, secret }, users) {
-  if ( secret ) {
-    const current = revealedSecrets(source)[secret] ?? [];
-    const ids = [...new Set([...current, ...users.map(u => u.id)])];
-    if ( ids.length !== current.length ) await source.setFlag(MODULE, `revealed.${secret}`, ids);
-    return;
-  }
-  const level = OBSERVER();
-  const update = {};
-  for ( const user of users ) {
-    if ( (answer.ownership[user.id] ?? -Infinity) < level ) update[`ownership.${user.id}`] = level;
-  }
-  if ( !foundry.utils.isEmpty(update) ) await answer.update(update);
-}
-
 async function onAction(event, action, group, button) {
   const source = await fromUuid(group.dataset.source);
-  const secret = group.dataset.secret;
+  const secrets = group.dataset.secrets?.split(",") ?? [];
   const answer = group.dataset.answer ? await fromUuid(group.dataset.answer) : null;
-  if ( !source || (!answer && !secret) ) return ui.notifications.warn(L("Warn.Missing"));
-  const key = secret ?? answer.id;
+  if ( !source || (!answer && !secrets.length) ) return ui.notifications.warn(L("Warn.Missing"));
+  const key = secrets[0] ?? answer.id;
 
   switch ( action ) {
     case "open": return openPage(answer);
@@ -369,27 +404,28 @@ async function onAction(event, action, group, button) {
         rejectClose: false
       });
       if ( !ok ) return;
-      await grant({ source, answer, secret }, partyUsers());
+      await grant({ source, answer, secrets }, partyUsers());
       return ui.notifications.info(L("Notify.Shared"));
     }
     case "hide": {
       const user = game.users.get(button.dataset.userId);
       if ( !user ) return;
-      if ( secret ) {
-        const ids = (revealedSecrets(source)[secret] ?? []).filter(id => id !== user.id);
-        await source.setFlag(MODULE, `revealed.${secret}`, ids);
-      }
-      else {
+      const tries = loreTries(source, key);
+      const name = knownName(user, tries);
+      if ( secrets.length ) {
+        const revealed = revealedSecrets(source);
+        const update = {};
+        for ( const id of secrets ) update[`flags.${MODULE}.revealed.${id}`] = (revealed[id] ?? []).filter(u => u !== user.id);
+        await source.update(update);
+      } else {
         const ownership = { ...answer.ownership };
         delete ownership[user.id];
         await answer.update({ ownership }, { diff: false, recursive: false });
       }
-      const tries = loreTries(source, key);
-      const name = knownName(user, tries);
       for ( const t of tries ) {
         if ( t.success && (t.userId === user.id) ) await source.unsetFlag(MODULE, t.path);
       }
-      if ( answer && answer.testUserPermission(user, OBSERVER()) ) ui.notifications.warn(L("Warn.StillVisible", { name }));
+      if ( answer?.testUserPermission(user, OBSERVER()) ) ui.notifications.warn(L("Warn.StillVisible", { name }));
       else ui.notifications.info(L("Notify.Hidden", { name }));
       return;
     }
@@ -402,17 +438,18 @@ async function onAction(event, action, group, button) {
     case "roll":
       if ( button.disabled ) return;
       button.disabled = true;
-      try { return await rollCheck(event, group, { source, answer, secret, key }); }
+      try { return await rollCheck(event, group, { source, answer, secrets, key }); }
       finally { button.disabled = false; }
   }
 }
 
-async function rollCheck(event, group, { source, answer, secret, key }) {
+async function rollCheck(event, group, { source, answer, secrets, key }) {
   if ( !game.user.isGM ) {
     if ( answer?.testUserPermission(game.user, OBSERVER()) ) return openPage(answer);
-    if ( secret && secretKnown(source, secret) ) {
+    if ( secrets.length && knowsSecret(source, secrets) ) {
       const root = group.closest(".journal-entry-page, .application") ?? document;
-      return root.querySelector(`section.secret#${CSS.escape(secret)}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const first = secrets.map(id => root.querySelector(`section.secret.revealed#${CSS.escape(id)}`)).find(s => s);
+      return first?.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }
   if ( !game.users.activeGM ) return ui.notifications.warn(L("Warn.NoGM"));
@@ -427,19 +464,24 @@ async function rollCheck(event, group, { source, answer, secret, key }) {
     actors = [actor];
   }
 
-  const tries = checkTries(source, key, group.dataset.skill ?? group.dataset.ability);
+  const { skill, ability } = group.dataset;
+  const tries = checkTries(source, key, skill ?? ability);
   const dc = Number(group.dataset.dc);
+  const adv = group.dataset.adv?.split(",") ?? [];
+  const message = game.settings.get(MODULE, "privateRolls") ? { rollMode: privateMode() } : {};
   for ( const actor of actors ) {
     if ( isLocked(tries[actor.id]) ) {
       ui.notifications.warn(game.user.isGM ? L("Warn.Locked", { name: actor.name }) : L("Tooltip.Locked"));
       continue;
     }
-    const rolls = group.dataset.skill
-      ? await actor.rollSkill({ event, skill: group.dataset.skill, target: dc })
-      : await actor.rollAbilityCheck({ event, ability: group.dataset.ability, target: dc });
+    const config = { event, target: dc };
+    if ( advantageSource(actor, adv) ) config.advantage = true;
+    const rolls = skill
+      ? await actor.rollSkill({ ...config, skill }, {}, message)
+      : await actor.rollAbilityCheck({ ...config, ability }, {}, message);
     const roll = rolls?.[0];
     if ( !roll ) continue;
-    const success = !!roll.isSuccess;
+    const success = roll.total >= dc;
     let note = success ? "Notify.Pass" : "Notify.Fail";
     if ( success && !game.user.isGM ) note = answer ? "Notify.PassPage" : "Notify.PassSecret";
     ui.notifications.info(L(note, { name: actor.name }));
@@ -450,10 +492,9 @@ async function rollCheck(event, group, { source, answer, secret, key }) {
       actorUuid: actor.uuid,
       sourceUuid: source.uuid,
       answerUuid: answer?.uuid ?? null,
-      secret: secret ?? null,
-      skill: group.dataset.skill ?? null,
-      ability: group.dataset.ability ?? null,
-      success,
+      secret: secrets[0] ?? null,
+      skill: skill ?? null,
+      ability: ability ?? null,
       total: roll.total
     };
     if ( game.users.activeGM.isSelf ) await handleRequest(request);
@@ -467,65 +508,162 @@ async function handleRequest(data) {
   const actor = await fromUuid(data.actorUuid);
   const source = await fromUuid(data.sourceUuid);
   const answer = data.answerUuid ? await fromUuid(data.answerUuid) : null;
-  const secret = data.secret;
   if ( !user || !(actor instanceof Actor) || (source?.documentName !== "JournalEntryPage") ) return;
-  if ( !answer && !secret ) return;
-  if ( !actor.testUserPermission(user, "OWNER") ) return;
-  if ( !source.testUserPermission(user, OBSERVER()) ) return;
-  const check = findCheck(source, { secret, answerUuid: answer?.uuid, skill: data.skill, ability: data.ability });
-  if ( !check ) return;
+  if ( !answer && !data.secret ) return;
+  if ( !actor.testUserPermission(user, "OWNER") || !source.testUserPermission(user, OBSERVER()) ) return;
+  const found = findCheck(source, { secret: data.secret, answerUuid: answer?.uuid, skill: data.skill, ability: data.ability });
+  if ( !found ) return;
   const total = Number(data.total);
   if ( !Number.isFinite(total) ) return;
-  const success = !!data.success && (total >= check.config.dc);
+  const { config } = found;
+  const success = total >= config.dc;
 
-  const checkKey = checkKeyOf(check.config);
-  const key = `attempts.${secret ?? answer.id}.${checkKey}.${actor.id}`;
-  const previous = source.getFlag(MODULE, key);
+  const lore = config.secret ?? answer.id;
+  const path = `attempts.${lore}.${checkKeyOf(config)}.${actor.id}`;
+  const previous = source.getFlag(MODULE, path);
   if ( isLocked(previous) ) return;
-  if ( !previous?.success ) {
-    await source.setFlag(MODULE, key, {
-      name: actor.name, check: checkName(check.config), success, total, userId: user.id, time: Date.now()
+  if ( !previous?.success || (total > previous.total) ) {
+    await source.setFlag(MODULE, path, {
+      name: actor.name, check: checkName(config), success, total, userId: user.id, time: Date.now()
     });
   }
   if ( !success ) return;
 
   const users = new Set(playerOwners(actor));
   if ( !user.isGM ) users.add(user);
-  await grant({ source, answer, secret }, [...users]);
+  const secrets = tiersOf(config).filter(t => total >= t.dc).map(t => t.id);
+  await grant({ source, answer, secrets }, [...users]);
+
+  if ( game.settings.get(MODULE, "chatCard") && users.size ) await postChatCard(actor, answer ?? source, [...users]);
 
   if ( game.settings.get(MODULE, "offerShare") ) {
     const offer = {
-      action: "offerShare", sourceUuid: source.uuid, answerUuid: answer?.uuid ?? null, secret, actorId: actor.id,
-      check: checkKey,
-      name: actor.name, label: check.label ?? L("Label", { check: checkName(check.config), dc: check.config.dc }),
-      topic: answer?.name ?? source.name
+      action: "offerShare", sourceUuid: source.uuid, answerUuid: answer?.uuid ?? null, secret: config.secret ?? null,
+      skill: config.skill ?? null, ability: config.ability ?? null, actorId: actor.id
     };
     game.socket.emit(SOCKET, offer);
     offerShare(offer);
   }
 }
 
+async function postChatCard(actor, target, users) {
+  const content = `<div class="bb-lore-card">
+    <p><i class="fa-solid fa-book-open-reader" inert></i> ${L("Chat.Recalled", { name: esc(actor.name) })}</p>
+    <p>@UUID[${target.uuid}]{${esc(target.name).replace(/[{}]/g, "")}}</p>
+  </div>`;
+  await ChatMessage.implementation.create({
+    content,
+    speaker: ChatMessage.implementation.getSpeaker({ actor }),
+    whisper: users.map(u => u.id)
+  });
+}
+
 async function offerShare(data) {
-  const recorded = await fromUuid(data.sourceUuid ?? "");
-  const key = data.secret ?? (data.answerUuid ? foundry.utils.parseUuid(data.answerUuid)?.id : null);
-  if ( !key || !recorded?.getFlag(MODULE, `attempts.${key}.${data.check}.${data.actorId}`)?.success ) return;
+  const source = await fromUuid(data.sourceUuid ?? "");
+  const answer = data.answerUuid ? await fromUuid(data.answerUuid) : null;
+  if ( source?.documentName !== "JournalEntryPage" ) return;
+  const found = findCheck(source, { secret: data.secret, answerUuid: answer?.uuid, skill: data.skill, ability: data.ability });
+  if ( !found ) return;
+  const { config, label } = found;
+  const lore = config.secret ?? answer?.id;
+  const passed = source.getFlag(MODULE, `attempts.${lore}.${checkKeyOf(config)}.${data.actorId}`);
+  if ( !passed?.success ) return;
+
   const share = await foundry.applications.api.DialogV2.confirm({
     window: { title: L("ShareDialog.Title"), icon: "fa-solid fa-book-open-reader" },
     content: `<p>${L("ShareDialog.Body", {
-      name: foundry.utils.escapeHTML(data.name),
-      check: foundry.utils.escapeHTML(data.label),
-      topic: foundry.utils.escapeHTML(data.topic)
+      name: esc(passed.name), check: esc(label ?? checkLabel(config)), topic: esc(answer?.name ?? source.name)
     })}</p>`,
     yes: { label: L("ShareDialog.Yes"), icon: "fa-solid fa-users" },
     no: { label: L("ShareDialog.No") },
     rejectClose: false
   });
   if ( !share ) return;
-  const source = await fromUuid(data.sourceUuid);
-  const answer = data.answerUuid ? await fromUuid(data.answerUuid) : null;
-  if ( !source || (!answer && !data.secret) ) return;
-  await grant({ source, answer, secret: data.secret }, partyUsers());
+  const secrets = tiersOf(config).filter(t => passed.total >= t.dc).map(t => t.id);
+  await grant({ source, answer, secrets }, partyUsers());
   ui.notifications.info(L("Notify.Shared"));
+}
+
+class LoreTracker extends foundry.applications.api.ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    id: "bb-lore-tracker",
+    classes: ["bb-lore-tracker"],
+    window: { title: "BBLORE.Tracker.Title", icon: "fa-solid fa-book-open-reader", resizable: true },
+    position: { width: 720, height: 600 },
+    actions: {
+      openPage: LoreTracker.#onOpenPage,
+      refresh: LoreTracker.#onRefresh
+    }
+  };
+
+  static open() {
+    const existing = foundry.applications.instances.get(this.DEFAULT_OPTIONS.id);
+    return (existing ?? new this()).render({ force: true });
+  }
+
+  static async #onOpenPage(event, target) {
+    const page = await fromUuid(target.dataset.uuid);
+    if ( page ) openPage(page);
+  }
+
+  static #onRefresh() {
+    this.render();
+  }
+
+  static collect() {
+    const journals = [];
+    for ( const entry of game.journal.contents.sort((a, b) => a.name.localeCompare(b.name)) ) {
+      const rows = [];
+      for ( const page of entry.pages.contents.sort((a, b) => a.sort - b.sort) ) {
+        for ( const { config, label } of checksOn(page) ) {
+          const answer = config.secret ? null : resolveAnswer(config.page, page);
+          const lore = config.secret ?? answer?.id;
+          const tries = lore ? loreTries(page, lore) : [];
+          rows.push({
+            page,
+            label: label ?? checkLabel(config),
+            dcs: config.dcs.join(", "),
+            lore: config.secret ? L("Tracker.SecretLore", { count: config.secrets.length }) : (answer?.name ?? L("Tracker.Missing")),
+            known: knownUsers({ source: page, answer, secrets: config.secrets }).map(u => knownName(u, tries)),
+            failed: Object.values(lore ? checkTries(page, lore, checkKeyOf(config)) : {}).filter(t => !t.success).map(t => t.name)
+          });
+        }
+      }
+      if ( rows.length ) journals.push({ entry, rows });
+    }
+    return journals;
+  }
+
+  async _renderHTML() {
+    const journals = LoreTracker.collect();
+    if ( !journals.length ) return `<p class="bb-lore-empty">${L("Tracker.Empty")}</p>`;
+    const list = names => names.length ? esc(game.i18n.getListFormatter().format(names)) : "&mdash;";
+    const sections = journals.map(({ entry, rows }) => `
+      <section>
+        <h3>${esc(entry.name)}</h3>
+        <table>
+          <thead><tr>
+            <th>${L("Tracker.Check")}</th><th>${L("Tracker.DC")}</th><th>${L("Tracker.Lore")}</th>
+            <th>${L("Tracker.Known")}</th><th>${L("Tracker.Failed")}</th>
+          </tr></thead>
+          <tbody>${rows.map(r => `<tr>
+            <td><a data-action="openPage" data-uuid="${r.page.uuid}" data-tooltip="${esc(r.page.name)}">${esc(r.label)}</a>
+              <span class="bb-lore-sub">${esc(r.page.name)}</span></td>
+            <td>${esc(r.dcs)}</td>
+            <td>${esc(r.lore)}</td>
+            <td class="bb-pass-list">${list(r.known)}</td>
+            <td class="bb-fail-list">${list(r.failed)}</td>
+          </tr>`).join("")}</tbody>
+        </table>
+      </section>`).join("");
+    return `<div class="bb-lore-tracker-toolbar">
+        <button type="button" data-action="refresh"><i class="fa-solid fa-rotate" inert></i> ${L("Tracker.Refresh")}</button>
+      </div>${sections}`;
+  }
+
+  _replaceHTML(result, content) {
+    content.innerHTML = result;
+  }
 }
 
 function editedPage(menu) {
@@ -537,9 +675,31 @@ function editedPage(menu) {
   return null;
 }
 
+const ADVANTAGE_TYPES = ["background", "class", "subclass", "race"];
+
+async function advantageOptions() {
+  const groups = Object.fromEntries(ADVANTAGE_TYPES.map(t => [t, new Map()]));
+  const add = (type, name, identifier) => {
+    const id = identifier || name.slugify({ strict: true });
+    if ( id && !groups[type].has(id) ) groups[type].set(id, name);
+  };
+  for ( const item of game.items ) {
+    if ( ADVANTAGE_TYPES.includes(item.type) ) add(item.type, item.name, item.system.identifier);
+  }
+  for ( const pack of game.packs.filter(p => p.documentName === "Item") ) {
+    const index = await pack.getIndex({ fields: ["system.identifier"] });
+    for ( const e of index ) if ( ADVANTAGE_TYPES.includes(e.type) ) add(e.type, e.name, e.system?.identifier);
+  }
+  return ADVANTAGE_TYPES.map(type => ({
+    label: game.i18n.localize(`TYPES.Item.${type}Pl`),
+    options: [...groups[type]].sort((a, b) => a[1].localeCompare(b[1]))
+  })).filter(g => g.options.length);
+}
+
 async function insertLoreCheck(menu) {
   const page = editedPage(menu);
-  const esc = foundry.utils.escapeHTML;
+  const advGroups = (await advantageOptions()).map(g => `<optgroup label="${esc(g.label)}">${
+    g.options.map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join("")}</optgroup>`).join("");
   const option = (value, label, selected) => `<option value="${value}"${selected ? " selected" : ""}>${esc(label)}</option>`;
   const skills = Object.entries(CONFIG.DND5E.skills)
     .sort((a, b) => a[1].label.localeCompare(b[1].label))
@@ -558,8 +718,9 @@ async function insertLoreCheck(menu) {
     </div>
     <div class="form-group">
       <label>${L("Insert.DC")}</label>
-      <input type="number" name="dc" value="15" min="1" step="1">
+      <input type="text" name="dc" value="15" inputmode="numeric">
     </div>
+    <p class="hint bb-lore-secret-hint">${L("Insert.DCHint")}</p>
     <div class="form-group">
       <label>${L("Insert.Type")}</label>
       <select name="type">
@@ -583,6 +744,11 @@ async function insertLoreCheck(menu) {
       <p class="hint">${L("Insert.PageHint")}</p>
     </div>
     <div class="form-group">
+      <label>${L("Insert.Adv")}</label>
+      <multi-select name="adv">${advGroups}</multi-select>
+    </div>
+    <p class="hint">${L("Insert.AdvHint")}</p>
+    <div class="form-group">
       <label>${L("Insert.Label")}</label>
       <input type="text" name="label" placeholder="${L("Insert.LabelHint")}">
     </div>
@@ -591,7 +757,7 @@ async function insertLoreCheck(menu) {
   const data = await foundry.applications.api.DialogV2.prompt({
     window: { title: L("Insert.Title"), icon: "fa-solid fa-book-open-reader" },
     classes: ["bb-lore-insert"],
-    position: { width: 440 },
+    position: { width: 460 },
     content,
     ok: {
       label: L("Insert.Ok"),
@@ -601,10 +767,9 @@ async function insertLoreCheck(menu) {
     render: (event, dialog) => {
       const form = dialog.element.querySelector("form");
       const fields = form.querySelector(".bb-lore-page-fields");
-      const hint = form.querySelector(".bb-lore-secret-hint");
       const sync = () => {
         fields.hidden = form.elements.type.value !== "page";
-        hint.hidden = !fields.hidden;
+        for ( const hint of form.querySelectorAll(".bb-lore-secret-hint") ) hint.hidden = !fields.hidden;
         dialog.setPosition({ height: "auto" });
       };
       form.elements.type.addEventListener("change", sync);
@@ -615,7 +780,12 @@ async function insertLoreCheck(menu) {
   if ( !data ) return;
 
   const [kind, checkKey] = String(data.check).split(":");
-  const dc = Number(data.dc) || 15;
+  let dcs = String(data.dc).split(/[\s,]+/).map(Number).filter(n => Number.isFinite(n) && (n > 0));
+  dcs = [...new Set(dcs)].sort((a, b) => a - b);
+  if ( !dcs.length ) dcs = [15];
+  const picked = Array.isArray(data.adv) ? data.adv : String(data.adv ?? "").split(",");
+  const adv = [...new Set(picked.map(s => String(s).trim()).filter(Boolean))];
+  const advText = adv.length ? ` adv=${adv.join(",")}` : "";
   const label = data.label?.trim() ? `{${data.label.trim().replace(/[{}]/g, "")}}` : "";
   const { state } = menu.view;
   const schema = state.schema;
@@ -628,22 +798,23 @@ async function insertLoreCheck(menu) {
     if ( !ref ) return ui.notifications.warn(L("Insert.NoPage"));
     const target = resolveAnswer(ref, page);
     if ( !target ) return ui.notifications.warn(L("Warn.Missing"));
-    if ( target.parent === page?.parent ) ref = target.id;
-    else ref = target.uuid;
+    ref = (target.parent === page?.parent) ? target.id : target.uuid;
     if ( data.hide && (target.ownership.default !== CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE) ) {
       await target.update({ "ownership.default": CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE });
     }
-    tr = tr.replaceSelectionWith(schema.text(`${pad}@LoreCheck[${checkKey} dc=${dc} page=${ref}]${label}`), false);
+    tr = tr.replaceSelectionWith(schema.text(`${pad}@LoreCheck[${checkKey} dc=${dcs[0]} page=${ref}${advText}]${label}`), false);
     return menu.view.dispatch(tr.scrollIntoView());
   }
 
-  const secretId = `secret-${foundry.utils.randomID()}`;
-  tr = tr.replaceSelectionWith(schema.text(`${pad}@LoreCheck[${checkKey} dc=${dc} secret=${secretId}]${label}`), false);
-  const tagText = answerTag({ [kind]: checkKey, dc });
-  const block = schema.nodes.secret.create({
-    id: secretId, classes: "bb-lore-answer", _preserve: { "data-lore-check": tagText }
-  },
-    schema.nodes.paragraph.create(null, schema.text(L("Insert.SecretText"))));
+  const ids = dcs.map(() => `secret-${foundry.utils.randomID()}`);
+  tr = tr.replaceSelectionWith(schema.text(
+    `${pad}@LoreCheck[${checkKey} dc=${dcs.join(",")} secret=${ids.join(",")}${advText}]${label}`), false);
+  const name = checkName({ [kind]: checkKey });
+  const blocks = ids.map((id, i) => schema.nodes.secret.create({
+    id, classes: "bb-lore-answer",
+    _preserve: { "data-lore-check": L("AnswerTag", { label: L("Label", { check: name, dc: dcs[i] }) }) }
+  }, schema.nodes.paragraph.create(null, schema.text(
+    dcs.length > 1 ? L("Insert.SecretTierText", { dc: dcs[i] }) : L("Insert.SecretText")))));
   const $pos = tr.selection.$to;
   let at = $pos.depth ? $pos.after(1) : $pos.pos;
   for ( let d = $pos.depth; d > 0; d-- ) {
@@ -651,6 +822,6 @@ async function insertLoreCheck(menu) {
     const index = $pos.indexAfter(d - 1);
     if ( parent.canReplaceWith(index, index, schema.nodes.secret) ) { at = $pos.after(d); break; }
   }
-  tr = tr.insert(at, block);
+  tr = tr.insert(at, blocks);
   menu.view.dispatch(tr.scrollIntoView());
 }

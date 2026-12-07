@@ -18,7 +18,7 @@
 .bb-lore-check.bb-locked .bb-lore-roll { opacity: 0.55; cursor: not-allowed; }
 .bb-lore-check.bb-missing .bb-lore-roll { opacity: 0.55; text-decoration: line-through; }
 
-/* Secret blocks that hold a lore check answer (GM view and editor) */
+/* Secret blocks that hold lore (GM view and editor) */
 section.secret.bb-lore-answer {
   --bb-lore-accent: #c9a227;
   border-left: 3px solid var(--bb-lore-accent);
@@ -31,7 +31,6 @@ section.secret.bb-lore-answer::after {
   font-size: var(--font-size-11, 11px); font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--bb-lore-accent);
 }
-section.secret.bb-lore-answer:not([data-lore-check])::after { content: "Lore Check"; }
 /* Core's Reveal button would show the block to every player at once; lore is revealed per character instead. */
 section.secret.bb-lore-answer > button.reveal { display: none; }
 
@@ -41,3 +40,21 @@ section.secret.bb-lore-recalled::after { content: none; display: none; }
 
 /* Add Lore Check dialog */
 .bb-lore-insert .hint { font-size: var(--font-size-12, 12px); opacity: 0.8; }
+
+/* Chat card */
+.bb-lore-card p { margin: 0.2em 0; }
+
+/* Lore Tracker */
+.bb-lore-tracker-open { flex: 0 0 100%; }
+.bb-lore-tracker .window-content { overflow-y: auto; gap: 0.75em; }
+.bb-lore-tracker-toolbar { display: flex; justify-content: flex-end; }
+.bb-lore-tracker-toolbar button { flex: 0 0 auto; width: auto; }
+.bb-lore-tracker h3 { margin: 0 0 0.25em; border-bottom: 1px solid var(--color-border, currentColor); }
+.bb-lore-tracker table { width: 100%; border-collapse: collapse; font-size: var(--font-size-13, 13px); }
+.bb-lore-tracker th { text-align: left; }
+.bb-lore-tracker td, .bb-lore-tracker th { padding: 0.25em 0.4em; vertical-align: top; }
+.bb-lore-tracker td a { cursor: pointer; }
+.bb-lore-tracker .bb-lore-sub { display: block; font-size: var(--font-size-11, 11px); opacity: 0.7; }
+.bb-lore-tracker .bb-pass-list { color: var(--color-level-success, #3c9a3c); }
+.bb-lore-tracker .bb-fail-list { color: var(--color-level-error, #c0392b); }
+.bb-lore-tracker .bb-lore-empty { opacity: 0.7; font-style: italic; }
