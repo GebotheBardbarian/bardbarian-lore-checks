@@ -3,7 +3,7 @@
     "Settings": {
       "lockFailed": {
         "Name": "Lock Failed Checks",
-        "Hint": "A character who fails a check can't roll that skill for that lore again until a GM unlocks it. To unlock, click their red name next to the check."
+        "Hint": "A character who fails a check can't roll that skill for that lore again until a GM unlocks it. To unlock, click their red name chip next to the check."
       },
       "offerShare": {
         "Name": "Offer to Share with Party",
@@ -15,11 +15,19 @@
       },
       "privateRolls": {
         "Name": "Private Rolls",
-        "Hint": "Lore check rolls are shown to the GM only. Players learn only whether they recalled something."
+        "Hint": "Only the GM sees lore check rolls. Players learn only whether they recall something."
+      },
+      "unlockLongRest": {
+        "Name": "Unlock After a Long Rest",
+        "Hint": "When a character finishes a long rest, every lore check they failed unlocks so they can try again."
+      },
+      "unlockLevelUp": {
+        "Name": "Unlock After a Level-Up",
+        "Hint": "When a character gains a class level, every lore check they failed unlocks so they can try again."
       }
     },
     "Label": "{check} DC {dc}",
-    "AnswerTag": "Lore Check: {label}",
+    "LoreTag": "Lore Check: {label}",
     "Tooltip": {
       "Roll": "Roll to see what you know.",
       "RollAdv": "Roll to see what you know. Your {source} gives you advantage.",
@@ -40,21 +48,23 @@
       "NoGM": "A GM needs to be logged in for lore checks.",
       "NoActor": "Set your character in User Configuration first.",
       "NoToken": "Select a token to roll for.",
-      "Locked": "{name} already tried this one.",
+      "Locked": "{name} already failed this check.",
       "Missing": "The lore for this check can't be found.",
+      "NoParty": "No players have an assigned character to share with.",
       "StillVisible": "{name} can still see the lore page, because its ownership for All Players lets them."
     },
     "Notify": {
       "Pass": "{name} recalls something.",
-      "PassPage": "{name} recalls something. Click the check to read it.",
-      "PassSecret": "{name} recalls something. It's now shown on this page.",
       "Fail": "{name} doesn't recall anything useful.",
+      "YouPassPage": "You recall something. Click the check to read it.",
+      "YouPassSecret": "You recall something. It's now shown on this page.",
+      "YouFail": "You don't recall anything useful.",
       "Shared": "Lore shared with the party.",
       "Unlocked": "{name} can try again.",
       "Hidden": "Lore hidden from {name} again."
     },
     "Chat": {
-      "Recalled": "{name} recalls something:"
+      "Recalled": "You recall something:"
     },
     "KnownBy": " · Known by {list}",
     "KnownByNone": " · Known by no one yet",
