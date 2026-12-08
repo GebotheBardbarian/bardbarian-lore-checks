@@ -39,6 +39,8 @@
       "Locked": "You don't recall this information. You'll have to jog your memory.",
       "Share": "Share this lore with the party",
       "Open": "Open the lore page",
+      "Post": "Post this check to chat",
+      "DCHidden": "Players don't see the DC.",
       "KnownPassed": "{name} knows this lore ({check} {total}). Click to hide it from them again.",
       "KnownShared": "{name} knows this lore (shared). Click to hide it from them again.",
       "Unlock": "{name} failed ({check} {total}). Click to let them try again.",
@@ -59,12 +61,22 @@
       "YouPassPage": "You recall something. Click the check to read it.",
       "YouPassSecret": "You recall something. It's now shown on this page.",
       "YouFail": "You don't recall anything useful.",
+      "YouPassChat": "You recall something. Check your chat messages.",
+      "Known": "You already know this.",
       "Shared": "Lore shared with the party.",
       "Unlocked": "{name} can try again.",
       "Hidden": "Lore hidden from {name} again."
     },
     "Chat": {
-      "Recalled": "You recall something:"
+      "Recalled": "You recall something:",
+      "ShowLore": "Show the lore"
+    },
+    "PostDialog": {
+      "Title": "Post Lore Check to Chat",
+      "Prompt": "Prompt",
+      "PromptHint": "Optional, like: What do you know about this place?",
+      "Post": "Post",
+      "Roll": "Roll {check}"
     },
     "KnownBy": " · Known by {list}",
     "KnownByNone": " · Known by no one yet",
@@ -94,6 +106,7 @@
       "Skills": "Skills",
       "Abilities": "Abilities",
       "DC": "DC",
+      "HideDC": "Hide the DC from players",
       "DCHint": "For tiers, list several DCs, like 10, 15, 20. Each gets its own Secret block, and a roll reveals every tier it meets.",
       "Type": "Lore type",
       "TypeSecret": "Secret block on this page",

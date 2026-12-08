@@ -110,7 +110,8 @@ function parseConfig(text) {
   const dcs = config.dc ? String(config.dc).split(",").map(Number) : [];
   for ( const value of config.values ) {
     const slug = value.slugify({ strict: true });
-    if ( value in CONFIG.DND5E.skills ) config.skill = value;
+    if ( value.toLowerCase() === "hidedc" ) config.hideDC = true;
+    else if ( value in CONFIG.DND5E.skills ) config.skill = value;
     else if ( value in CONFIG.DND5E.abilities ) config.ability = value;
     else if ( slug in lookup.skills ) config.skill = lookup.skills[slug].key ?? slug;
     else if ( slug in lookup.abilities ) config.ability = lookup.abilities[slug].key ?? slug;
@@ -142,7 +143,8 @@ function checkName(config) {
   return config.skill ? CONFIG.DND5E.skills[config.skill]?.label : CONFIG.DND5E.abilities[config.ability]?.label;
 }
 
-function checkLabel(config) {
+function checkLabel(config, { player=!game.user.isGM }={}) {
+  if ( config.hideDC && player ) return checkName(config);
   return L("Label", { check: checkName(config), dc: config.dc });
 }
 
@@ -322,6 +324,7 @@ async function enrichLoreCheck(match, options) {
   else group.dataset.ability = config.ability;
   group.dataset.dc = config.dc;
   if ( config.adv.length ) group.dataset.adv = config.adv.join(",");
+  if ( config.hideDC ) group.dataset.hideDc = "true";
 
   const link = document.createElement("a");
   link.classList.add("roll-link", "bb-lore-roll");
@@ -345,7 +348,9 @@ async function enrichLoreCheck(match, options) {
       const names = config.adv.map(id => id.replace(/-/g, " ").titleCase());
       notes.push(L("Tooltip.AdvFor", { list: game.i18n.getListFormatter({ type: "disjunction" }).format(names) }));
     }
+    if ( config.hideDC ) notes.push(L("Tooltip.DCHidden"));
     link.dataset.tooltip = notes.join(" ");
+    group.append(gmButton("post", "fa-solid fa-comment-dots", L("Tooltip.Post")));
     if ( lorePage ) group.append(gmButton("open", "fa-solid fa-eye", L("Tooltip.Open")));
     group.append(gmButton("share", "fa-solid fa-users", L("Tooltip.Share")));
     if ( lorePage && playersCanSee(lorePage) ) {
@@ -425,6 +430,7 @@ async function onAction(event, action, group, button) {
 
   switch ( action ) {
     case "open": return openPage(lorePage);
+    case "post": return postRequest(group, { source, lorePage, secrets });
     case "share": {
       const ok = await foundry.applications.api.DialogV2.confirm({
         window: { title: L("ShareDialog.Title"), icon: "fa-solid fa-users" },
@@ -475,13 +481,14 @@ async function onAction(event, action, group, button) {
   }
 }
 
-async function rollCheck(event, group, { source, lorePage, secrets, key }) {
+async function rollCheck(event, group, { source, lorePage, secrets, key, messageId }) {
   if ( !game.user.isGM ) {
     if ( lorePage?.testUserPermission(game.user, OBSERVER()) ) return openPage(lorePage);
     if ( secrets.length && knowsSecret(source, secrets) ) {
       const root = group.closest(".journal-entry-page, .application") ?? document;
       const first = secrets.map(id => root.querySelector(`section.secret.revealed#${CSS.escape(id)}`)).find(s => s);
-      return first?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if ( first ) return first.scrollIntoView({ behavior: "smooth", block: "center" });
+      return ui.notifications.info(L("Notify.Known"));
     }
   }
   if ( !game.users.activeGM ) return ui.notifications.warn(L("Warn.NoGM"));
@@ -506,7 +513,8 @@ async function rollCheck(event, group, { source, lorePage, secrets, key }) {
       ui.notifications.warn(game.user.isGM ? L("Warn.Locked", { name: actor.name }) : L("Tooltip.Locked"));
       continue;
     }
-    const config = { event, target: dc };
+    const config = { event };
+    if ( !group.dataset.hideDc ) config.target = dc;
     if ( advantageSource(actor, adv) ) config.advantage = true;
     const rolls = skill
       ? await actor.rollSkill({ ...config, skill }, {}, message)
@@ -516,7 +524,7 @@ async function rollCheck(event, group, { source, lorePage, secrets, key }) {
     const success = roll.total >= dc;
     let note;
     if ( game.user.isGM ) note = success ? "Notify.Pass" : "Notify.Fail";
-    else if ( success ) note = lorePage ? "Notify.YouPassPage" : "Notify.YouPassSecret";
+    else if ( success ) note = messageId ? "Notify.YouPassChat" : lorePage ? "Notify.YouPassPage" : "Notify.YouPassSecret";
     else note = "Notify.YouFail";
     ui.notifications.info(L(note, { name: actor.name }));
 
@@ -529,7 +537,8 @@ async function rollCheck(event, group, { source, lorePage, secrets, key }) {
       secret: secrets[0] ?? null,
       skill: skill ?? null,
       ability: ability ?? null,
-      total: roll.total
+      total: roll.total,
+      messageId: messageId ?? null
     };
     if ( game.users.activeGM.isSelf ) await handleRequest(request);
     else game.socket.emit(SOCKET, request);
@@ -544,7 +553,8 @@ async function handleRequest(data) {
   const lorePage = data.pageUuid ? await fromUuid(data.pageUuid) : null;
   if ( !user || !(actor instanceof Actor) || (source?.documentName !== "JournalEntryPage") ) return;
   if ( !lorePage && !data.secret ) return;
-  if ( !actor.testUserPermission(user, "OWNER") || !source.testUserPermission(user, OBSERVER()) ) return;
+  if ( !actor.testUserPermission(user, "OWNER") ) return;
+  if ( !source.testUserPermission(user, OBSERVER()) && !postedBy(data.messageId, source) ) return;
   const found = findCheck(source, { secret: data.secret, pageUuid: lorePage?.uuid, skill: data.skill, ability: data.ability });
   if ( !found ) return;
   const total = Number(data.total);
@@ -568,7 +578,9 @@ async function handleRequest(data) {
   const secrets = tiersOf(config).filter(t => total >= t.dc).map(t => t.id);
   await grant({ source, lorePage, secrets }, [...users]);
 
-  if ( game.settings.get(MODULE, "chatCard") && users.size ) await postChatCard(actor, lorePage ?? source, [...users]);
+  if ( users.size && (game.settings.get(MODULE, "chatCard") || data.messageId) ) {
+    await postChatCard(actor, { source, lorePage, secrets }, [...users]);
+  }
 
   if ( game.settings.get(MODULE, "offerShare") ) {
     const offer = {
@@ -605,18 +617,93 @@ async function unlockActor(actor) {
   if ( count ) ui.notifications.info(L("Notify.Unlocked", { name: actor.name }));
 }
 
-async function postChatCard(actor, target, users) {
-  const content = `<div class="bb-lore-card">
-    <p><i class="fa-solid fa-book-open-reader" inert></i> ${L("Chat.Recalled", { name: esc(actor.name) })}</p>
-    <p>@UUID[${target.uuid}]{${esc(target.name).replace(/[{}]/g, "")}}</p>
-  </div>`;
+function postedBy(messageId, source) {
+  const message = game.messages.get(messageId ?? "");
+  return !!message?.author?.isGM && (message.getFlag(MODULE, "request")?.sourceUuid === source.uuid);
+}
+
+function secretText(page, ids) {
+  const template = document.createElement("template");
+  template.innerHTML = page.text?.content ?? "";
+  return ids.map(id => template.content.querySelector(`section.secret#${CSS.escape(id)}`)?.innerHTML ?? "").join("");
+}
+
+async function postChatCard(actor, { source, lorePage, secrets=[] }, users) {
+  const target = lorePage ?? source;
+  const canOpen = users.every(u => target.testUserPermission(u, OBSERVER()));
+  const link = canOpen ? `<p>@UUID[${target.uuid}]{${esc(target.name).replace(/[{}]/g, "")}}</p>` : "";
+  const text = secrets.length ? secretText(source, secrets) : "";
+  const details = text ? `<details class="bb-lore-text"><summary>${L("Chat.ShowLore")}</summary>${text}</details>` : "";
   await ChatMessage.implementation.create({
-    content,
+    content: `<div class="bb-lore-card">
+      <p><i class="fa-solid fa-book-open-reader" inert></i> ${L("Chat.Recalled", { name: esc(actor.name) })}</p>
+      ${link}${details}
+    </div>`,
     speaker: ChatMessage.implementation.getSpeaker({ actor }),
     whisper: users.map(u => u.id)
   });
 }
 
+async function postRequest(group, { source, lorePage, secrets }) {
+  const { skill, ability, dc, adv, hideDc } = group.dataset;
+  const config = { skill, ability, dc: Number(dc), hideDC: !!hideDc };
+  const label = group.querySelector(".bb-lore-roll")?.textContent.trim() || checkLabel(config);
+  const shown = hideDc && (label === checkLabel(config, { player: false })) ? checkLabel(config, { player: true }) : label;
+  const prompt = await foundry.applications.api.DialogV2.prompt({
+    window: { title: L("PostDialog.Title"), icon: "fa-solid fa-comment-dots" },
+    content: `<div class="form-group">
+        <label>${L("PostDialog.Prompt")}</label>
+        <input type="text" name="prompt" placeholder="${esc(L("PostDialog.PromptHint"))}" autofocus>
+      </div>`,
+    ok: {
+      label: L("PostDialog.Post"),
+      icon: "fa-solid fa-comment-dots",
+      callback: (event, button) => button.form.elements.prompt.value.trim()
+    },
+    rejectClose: false
+  });
+  if ( prompt === null || prompt === undefined ) return;
+  await ChatMessage.implementation.create({
+    content: `<div class="bb-lore-card bb-lore-request">
+      <p class="bb-lore-request-title"><i class="fa-solid fa-book-open-reader" inert></i> <strong>${esc(shown)}</strong></p>
+      ${prompt ? `<p class="bb-lore-request-prompt">${esc(prompt)}</p>` : ""}
+      <button type="button" data-bb-request><i class="fa-solid fa-dice-d20" inert></i> ${L("PostDialog.Roll", { check: esc(checkName(config)) })}</button>
+    </div>`,
+    speaker: ChatMessage.implementation.getSpeaker({ user: game.user }),
+    flags: { [MODULE]: { request: {
+      sourceUuid: source.uuid, pageUuid: lorePage?.uuid ?? null, secrets, skill: skill ?? null, ability: ability ?? null,
+      dc: Number(dc), adv: adv ? adv.split(",") : [], hideDC: !!hideDc
+    } } }
+  });
+}
+
+async function rollFromCard(event, message, button) {
+  const request = message.getFlag(MODULE, "request");
+  if ( !message.author?.isGM || !request ) return;
+  const source = await fromUuid(request.sourceUuid ?? "");
+  const lorePage = request.pageUuid ? await fromUuid(request.pageUuid) : null;
+  const secrets = request.secrets ?? [];
+  if ( !source || (!lorePage && !secrets.length) ) return ui.notifications.warn(L("Warn.Missing"));
+  const group = document.createElement("span");
+  if ( request.skill ) group.dataset.skill = request.skill;
+  if ( request.ability ) group.dataset.ability = request.ability;
+  group.dataset.dc = request.dc;
+  if ( request.adv?.length ) group.dataset.adv = request.adv.join(",");
+  if ( request.hideDC ) group.dataset.hideDc = "true";
+  button.disabled = true;
+  try {
+    await rollCheck(event, group, { source, lorePage, secrets, key: secrets[0] ?? lorePage.id, messageId: message.id });
+  } finally { button.disabled = false; }
+}
+
+Hooks.on("renderChatMessageHTML", (message, html) => {
+  const button = html.querySelector("[data-bb-request]");
+  if ( !button || !message.getFlag(MODULE, "request") ) return;
+  button.addEventListener("click", event => {
+    event.preventDefault();
+    if ( !button.disabled ) rollFromCard(event, message, button);
+  });
+});
 async function offerShare(data) {
   const source = await fromUuid(data.sourceUuid ?? "");
   const lorePage = data.pageUuid ? await fromUuid(data.pageUuid) : null;
@@ -781,6 +868,10 @@ async function insertLoreCheck(menu) {
     </div>
     <p class="hint bb-lore-secret-hint">${L("Insert.DCHint")}</p>
     <div class="form-group">
+      <label>${L("Insert.HideDC")}</label>
+      <input type="checkbox" name="hideDC">
+    </div>
+    <div class="form-group">
       <label>${L("Insert.Type")}</label>
       <select name="type">
         ${option("secret", L("Insert.TypeSecret"), true)}
@@ -844,7 +935,7 @@ async function insertLoreCheck(menu) {
   if ( !dcs.length ) dcs = [15];
   const picked = Array.isArray(data.adv) ? data.adv : String(data.adv ?? "").split(",");
   const adv = [...new Set(picked.map(s => String(s).trim()).filter(Boolean))];
-  const advText = adv.length ? ` adv=${adv.join(",")}` : "";
+  const advText = (adv.length ? ` adv=${adv.join(",")}` : "") + (data.hideDC ? " hidedc" : "");
   const label = data.label?.trim() ? `{${data.label.trim().replace(/[{}]/g, "")}}` : "";
   const { state } = menu.view;
   const schema = state.schema;

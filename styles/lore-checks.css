@@ -58,3 +58,8 @@ section.secret.bb-lore-recalled::after { content: none; display: none; }
 .bb-lore-tracker .bb-pass-list { color: var(--color-level-success, #3c9a3c); }
 .bb-lore-tracker .bb-fail-list { color: var(--color-level-error, #c0392b); }
 .bb-lore-tracker .bb-lore-empty { opacity: 0.7; font-style: italic; }
+/* Chat cards */
+.bb-lore-card details.bb-lore-text { margin-top: 0.3em; }
+.bb-lore-card details.bb-lore-text summary { cursor: pointer; font-weight: bold; }
+.bb-lore-request .bb-lore-request-prompt { font-style: italic; }
+.bb-lore-request button { margin-top: 0.3em; }
