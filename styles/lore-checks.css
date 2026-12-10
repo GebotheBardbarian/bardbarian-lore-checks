@@ -31,7 +31,7 @@ section.secret.bb-lore-block::after {
   font-size: var(--font-size-11, 11px); font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--bb-lore-accent);
 }
-/* Core's Reveal button would show the block to every player at once; lore is revealed per character instead. */
+/* Hide core's Reveal button, since lore is revealed per character */
 section.secret.bb-lore-block > button.reveal { display: none; }
 
 /* A Secret block this player unlocked */
