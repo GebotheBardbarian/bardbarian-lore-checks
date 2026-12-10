@@ -6,12 +6,12 @@
 .bb-lore-check .bb-lore-try {
   margin-left: 0.4em; padding: 0 0.35em; border-radius: 3px;
   font-size: var(--font-size-12, 12px); font-style: italic; white-space: nowrap; opacity: 0.85;
-  border: 1px solid currentColor;
+  border: 1px solid currentColor; cursor: pointer;
 }
 .bb-lore-check .bb-lore-try i { margin-right: 0.25em; font-style: normal; }
-.bb-lore-check .bb-lore-try.bb-pass { color: var(--color-level-success, #3c9a3c); cursor: pointer; }
+.bb-lore-check .bb-lore-try.bb-pass { color: var(--color-level-success, #3c9a3c); }
 .bb-lore-check .bb-lore-try.bb-pass:hover i::before { content: "\f070"; } /* eye-slash */
-.bb-lore-check .bb-lore-try.bb-fail { color: var(--color-level-error, #c0392b); cursor: pointer; }
+.bb-lore-check .bb-lore-try.bb-fail { color: var(--color-level-error, #c0392b); }
 .bb-lore-check .bb-lore-try.bb-fail:hover i::before { content: "\f3c1"; } /* lock-open */
 .bb-lore-check.bb-known .bb-lore-roll i { color: var(--color-level-success, #3c9a3c); }
 .bb-lore-check.bb-known .bb-lore-roll i::before { content: "\f518"; } /* book-open */
@@ -41,8 +41,12 @@ section.secret.bb-lore-recalled::after { content: none; display: none; }
 /* Add Lore Check dialog */
 .bb-lore-insert .hint { font-size: var(--font-size-12, 12px); opacity: 0.8; }
 
-/* Chat card */
+/* Chat cards */
 .bb-lore-card p { margin: 0.2em 0; }
+.bb-lore-card details.bb-lore-text { margin-top: 0.3em; }
+.bb-lore-card details.bb-lore-text summary { cursor: pointer; font-weight: bold; }
+.bb-lore-request-prompt { font-style: italic; }
+.bb-lore-request button { margin-top: 0.3em; }
 
 /* Lore Tracker */
 .bb-lore-tracker-open { flex: 0 0 100%; }
@@ -58,8 +62,3 @@ section.secret.bb-lore-recalled::after { content: none; display: none; }
 .bb-lore-tracker .bb-pass-list { color: var(--color-level-success, #3c9a3c); }
 .bb-lore-tracker .bb-fail-list { color: var(--color-level-error, #c0392b); }
 .bb-lore-tracker .bb-lore-empty { opacity: 0.7; font-style: italic; }
-/* Chat cards */
-.bb-lore-card details.bb-lore-text { margin-top: 0.3em; }
-.bb-lore-card details.bb-lore-text summary { cursor: pointer; font-weight: bold; }
-.bb-lore-request .bb-lore-request-prompt { font-style: italic; }
-.bb-lore-request button { margin-top: 0.3em; }
