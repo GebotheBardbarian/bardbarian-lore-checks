@@ -13,9 +13,9 @@
 - Failed checks become locked until you unlock them, with optional world settings to unlock after a long rest or level-up.
 - See who knows what, and unlock, hide, or share lore from the page.
 
-**Requires** Foundry v14, dnd5e 6.0 or later, and a logged-in GM.
-
 ## Install
+
+**Requires** Foundry v14, dnd5e 6.0 or later, and a logged-in GM.
 
 In **Add-on Modules → Install Module**, paste this manifest URL:
 
@@ -38,13 +38,15 @@ In the journal editor, click **Add Lore Check** (the book-and-reader icon), choo
 
 ## At the table
 
-**Players** click the check to roll with their assigned character. On a pass, the lore appears and they get a whispered link to it. On a fail, the check grays out until you unlock it.
+### Players
 
-<img src="docs/images/chat-whisper.png" alt="The roll and the whispered chat card a player gets on a pass" width="300">
+Players click the check to roll with their assigned character. On a pass, the lore appears and they get a whispered link to it. On a fail, the check grays out until you unlock it.
 
-<img src="docs/images/player-locked.png" alt="A failed check, grayed out, with the tooltip: You don't recall this information" width="680">
+<img src="docs/images/chat-whisper.png" alt="The roll and the whispered chat card a player gets on a pass" width="260"> <img src="docs/images/player-locked.png" alt="A failed check, grayed out, with the tooltip: You don't recall this information" width="520">
 
-**The GM** sees every Secret block, plus controls beside each check:
+### GM
+
+You see every Secret block, plus controls beside each check:
 
 <img src="docs/images/gm-view.png" alt="The GM's view of a page with a tiered check, a page check, and their controls" width="680">
 
@@ -63,13 +65,15 @@ Posting a check to chat gives players a Roll button, even if they can't open the
 
 <img src="docs/images/chat-request.png" alt="A lore check posted to chat with a prompt and a Roll Arcana button" width="300">
 
+### Lore Tracker
+
 The **Lore Tracker** button at the top of the Journal sidebar lists every check in your world, with who knows it and who failed.
 
 <img src="docs/images/lore-tracker.png" alt="The Lore Tracker window" width="720">
 
 ## Settings
 
-| Setting | Default | |
+| Setting | Default | What it does |
 |---|---|---|
 | Lock Failed Checks | On | Failed checks can't be rerolled until unlocked |
 | Unlock on Long Rest | Off | A long rest unlocks that character's failed checks |
