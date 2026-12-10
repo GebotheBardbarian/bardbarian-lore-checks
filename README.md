@@ -7,8 +7,8 @@
 
 ![A player rolls a History check from a journal page, gets a 16, and the first two tiers of lore appear](docs/images/player-roll.gif)
 
-- Add a check for any skill or ability with one button in the journal editor.
-- Each character sees only the lore they earned, so two players can read different things on the same page.
+- Add a check for any skill or ability from the journal editor.
+- Each player sees only the lore they earned, so two players may read different things on the same page.
 - Use several DCs, such as 10, 15, 20, to reveal more lore on higher rolls.
 - Failed checks become locked until you unlock them, with optional world settings to unlock after a long rest or level-up.
 - See who knows what, and unlock, hide, or share lore from the page.
