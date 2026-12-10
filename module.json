@@ -2,7 +2,7 @@
   "id": "bardbarian-lore-checks",
   "title": "Bardbarian's Lore Checks",
   "description": "Knowledge checks for journal pages (D&D 5e). Players roll from the page, and only those who pass see the lore, in a Secret block or a hidden page.",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "authors": [
     {
       "name": "Bardbarian"
@@ -10,7 +10,7 @@
   ],
   "url": "https://github.com/GebotheBardbarian/bardbarian-lore-checks",
   "manifest": "https://github.com/GebotheBardbarian/bardbarian-lore-checks/releases/latest/download/module.json",
-  "download": "https://github.com/GebotheBardbarian/bardbarian-lore-checks/releases/download/v0.8.1/module.zip",
+  "download": "https://github.com/GebotheBardbarian/bardbarian-lore-checks/releases/download/v0.8.2/module.zip",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371"
