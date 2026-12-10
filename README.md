@@ -5,7 +5,7 @@
 
 **Knowledge checks for Foundry VTT journal pages (D&D 5e).** Lore stays hidden until a player passes.
 
-![A player rolls a History check from a journal page and the first tier of lore appears](docs/images/player-roll.gif)
+![A player rolls a History check from a journal page, gets a 16, and the first two tiers of lore appear](docs/images/player-roll.gif)
 
 - Add a skill or ability check to any journal page. Players roll by clicking it.
 - Only players whose characters pass see the lore, in a Secret block or on a separate page.
@@ -34,17 +34,19 @@ In the journal editor, click **Add Lore Check** (the book-and-reader icon), choo
 - **Advantage from** gives advantage to characters with a matching background, class, subclass, or species.
 - **Hide the DC from players** shows them only the check name.
 
+<img src="docs/images/add-lore-check-page.png" alt="The Add Lore Check dialog set to an Arcana check that unlocks a separate page, with advantage for Sage and Wizard" width="460">
+
 ## At the table
 
 **Players** click the check to roll with their assigned character. On a pass, the lore appears and they get a whispered link to it. On a fail, the check grays out.
 
-![The whispered chat card a player gets on a pass](docs/images/chat-whisper.png)
+<img src="docs/images/chat-whisper.png" alt="The roll and the whispered chat card a player gets on a pass" width="300">
 
-![A failed check, grayed out, with the tooltip "You don't recall this information"](docs/images/player-locked.png)
+<img src="docs/images/player-locked.png" alt="A failed check, grayed out, with the tooltip: You don't recall this information" width="680">
 
 **The GM** sees every Secret block, plus controls beside each check:
 
-![The GM's view of a page with a tiered check, a page check, and their controls](docs/images/gm-view.png)
+<img src="docs/images/gm-view.png" alt="The GM's view of a page with a tiered check, a page check, and their controls" width="680">
 
 | Control | Does |
 |---|---|
@@ -55,11 +57,15 @@ In the journal editor, click **Add Lore Check** (the book-and-reader icon), choo
 | Green name | Knows the lore. Click to hide it again |
 | Red name | Failed. Click to let them try again |
 
+Posting a check to chat gives players a Roll button, even if they can't open the journal.
+
+<img src="docs/images/chat-request.png" alt="A lore check posted to chat with a prompt and a Roll Arcana button" width="300">
+
 ![The GM clicks a red name to let a character try again](docs/images/gm-unlock.gif)
 
 The **Lore Tracker** button at the top of the Journal sidebar lists every check in your world, with who knows it and who failed.
 
-![The Lore Tracker window](docs/images/lore-tracker.png)
+<img src="docs/images/lore-tracker.png" alt="The Lore Tracker window" width="720">
 
 ## Settings
 
