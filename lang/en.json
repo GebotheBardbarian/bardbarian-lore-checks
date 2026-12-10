@@ -61,7 +61,7 @@
       "YouPassPage": "You recall something. Click the check to read it.",
       "YouPassSecret": "You recall something. It's now shown on this page.",
       "YouFail": "You don't recall anything useful.",
-      "YouPassChat": "You recall something. Check your chat messages.",
+      "YouPassChat": "You recall something. See your whisper in chat.",
       "Known": "You already know this.",
       "Shared": "Lore shared with the party.",
       "Unlocked": "{name} can try again.",
@@ -74,7 +74,7 @@
     "PostDialog": {
       "Title": "Post Lore Check to Chat",
       "Prompt": "Prompt",
-      "PromptHint": "Optional, like: What do you know about this place?",
+      "PromptHint": "Optional. For example: What do you know about this place?",
       "Post": "Post",
       "Roll": "Roll {check}"
     },
