@@ -3,27 +3,27 @@
     "Settings": {
       "lockFailed": {
         "Name": "Lock Failed Checks",
-        "Hint": "A character who fails a check can't roll that skill for that lore again until a GM unlocks it. To unlock, click their red name chip next to the check."
+        "Hint": "After a character fails a lore check, they can't roll that skill for that lore again until the GM unlocks it. To unlock it, click the character's red name chip beside the check."
       },
       "offerShare": {
-        "Name": "Offer to Share with Party",
-        "Hint": "When a player passes a check, the GM is asked whether to share the lore with the party (every player with an assigned character)."
+        "Name": "Share with Party (GM Only)",
+        "Hint": "When a character passes a lore check, the GM is asked whether to share the lore with the party."
       },
       "chatCard": {
-        "Name": "Chat Card on a Pass",
-        "Hint": "When a player passes a check, they get a whispered chat message with a link to the lore."
+        "Name": "Whisper to Player on Pass",
+        "Hint": "When a character passes a lore check, their player gets a whispered chat card linking to the lore."
       },
       "privateRolls": {
-        "Name": "Private Rolls",
-        "Hint": "Only the GM sees lore check rolls. Players learn only whether they recall something."
+        "Name": "Hide Rolls from Players",
+        "Hint": "Only the GM sees lore check rolls. Players learn only whether their character recalls something. This is useful for \"tiered\" lore checks with multiple DCs."
       },
       "unlockLongRest": {
-        "Name": "Unlock After a Long Rest",
-        "Hint": "When a character finishes a long rest, every lore check they failed unlocks so they can try again."
+        "Name": "Unlock on Long Rest",
+        "Hint": "When a character finishes a long rest, all their failed lore checks unlock."
       },
       "unlockLevelUp": {
-        "Name": "Unlock After a Level-Up",
-        "Hint": "When a character gains a class level, every lore check they failed unlocks so they can try again."
+        "Name": "Unlock on Level-Up",
+        "Hint": "When a character gains a class level, all their failed lore checks unlock."
       }
     },
     "Label": "{check} DC {dc}",
