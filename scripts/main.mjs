@@ -16,8 +16,8 @@ const list = text => text ? String(text).split(",").map(s => s.trim()).filter(Bo
 const { DialogV2 } = foundry.applications.api;
 
 Hooks.once("init", () => {
-  const settings = { lockFailed: true, offerShare: false, chatCard: true, privateRolls: false,
-    unlockLongRest: false, unlockLevelUp: false };
+  const settings = { lockFailed: true, unlockLongRest: false, unlockLevelUp: false, privateRolls: false,
+    chatCard: true, offerShare: false };
   for ( const [key, value] of Object.entries(settings) ) {
     game.settings.register(MODULE, key, {
       name: `BBLORE.Settings.${key}.Name`, hint: `BBLORE.Settings.${key}.Hint`,
@@ -67,7 +67,23 @@ function onClassItem(item) {
 Hooks.on("createItem", onClassItem);
 Hooks.on("updateItem", (item, changes) => { if ( "levels" in (changes.system ?? {}) ) onClassItem(item); });
 
-Hooks.on("renderChatMessageHTML", (message, html) => {
+// The unlock settings only matter while failed checks are locked.
+Hooks.on("renderSettingsConfig", (app, html) => {
+  const lock = html.querySelector(`input[name="${MODULE}.lockFailed"]`);
+  if ( !lock ) return;
+  const unlocks = ["unlockLongRest", "unlockLevelUp"].map(key => html.querySelector(`input[name="${MODULE}.${key}"]`));
+  const sync = () => {
+    for ( const input of unlocks ) {
+      if ( !input ) continue;
+      input.disabled = !lock.checked;
+      input.closest(".form-group")?.classList.toggle("bb-lore-disabled", !lock.checked);
+    }
+  };
+  lock.addEventListener("change", sync);
+  sync();
+});
+
+Hooks.on("renderChatMessageHTML",(message, html) => {
   const button = html.querySelector("[data-bb-request]");
   if ( !button || !message.getFlag(MODULE, "request") ) return;
   button.addEventListener("click", event => {

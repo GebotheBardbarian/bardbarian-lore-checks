@@ -62,3 +62,6 @@ section.secret.bb-lore-recalled::after { content: none; display: none; }
 .bb-lore-tracker .bb-pass-list { color: var(--color-level-success, #3c9a3c); }
 .bb-lore-tracker .bb-fail-list { color: var(--color-level-error, #c0392b); }
 .bb-lore-tracker .bb-lore-empty { opacity: 0.7; font-style: italic; }
+
+/* Settings */
+.bb-lore-disabled { opacity: 0.5; }
