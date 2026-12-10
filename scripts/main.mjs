@@ -72,6 +72,15 @@ Hooks.on("createItem", item => {
   if ( game.users.activeGM?.isSelf && game.settings.get(MODULE, "unlockLevelUp") ) unlockActor(item.actor);
 });
 
+Hooks.on("renderChatMessageHTML", (message, html) => {
+  const button = html.querySelector("[data-bb-request]");
+  if ( !button || !message.getFlag(MODULE, "request") ) return;
+  button.addEventListener("click", event => {
+    event.preventDefault();
+    if ( !button.disabled ) rollFromCard(event, message, button);
+  });
+});
+
 Hooks.on("getProseMirrorMenuItems", (menu, items) => {
   if ( !game.user.isGM ) return;
   let at = items.findIndex(i => i.action === "save");
@@ -88,8 +97,7 @@ Hooks.on("getProseMirrorMenuItems", (menu, items) => {
 
 Hooks.on("renderJournalDirectory", (app, html) => {
   if ( !game.user.isGM ) return;
-  const root = html instanceof HTMLElement ? html : html[0];
-  const actions = root?.querySelector(".header-actions");
+  const actions = html.querySelector(".header-actions");
   if ( !actions || actions.querySelector(".bb-lore-tracker-open") ) return;
   const button = document.createElement("button");
   button.type = "button";
@@ -243,9 +251,7 @@ function advantageSource(actor, adv) {
 function openPage(page) {
   const entry = page.parent;
   if ( !entry.visible && page.testUserPermission(game.user, OBSERVER()) ) entry._temporaryObserver = true;
-  const sheet = entry.sheet;
-  if ( sheet instanceof foundry.applications.api.ApplicationV2 ) sheet.render({ force: true, pageId: page.id });
-  else sheet.render(true, { pageId: page.id });
+  entry.sheet.render({ force: true, pageId: page.id });
 }
 
 async function grant({ source, lorePage, secrets=[] }, users) {
@@ -554,7 +560,7 @@ async function handleRequest(data) {
   if ( !user || !(actor instanceof Actor) || (source?.documentName !== "JournalEntryPage") ) return;
   if ( !lorePage && !data.secret ) return;
   if ( !actor.testUserPermission(user, "OWNER") ) return;
-  if ( !source.testUserPermission(user, OBSERVER()) && !postedBy(data.messageId, source) ) return;
+  if ( !source.testUserPermission(user, OBSERVER()) && !postedFor(data, source) ) return;
   const found = findCheck(source, { secret: data.secret, pageUuid: lorePage?.uuid, skill: data.skill, ability: data.ability });
   if ( !found ) return;
   const total = Number(data.total);
@@ -617,9 +623,12 @@ async function unlockActor(actor) {
   if ( count ) ui.notifications.info(L("Notify.Unlocked", { name: actor.name }));
 }
 
-function postedBy(messageId, source) {
-  const message = game.messages.get(messageId ?? "");
-  return !!message?.author?.isGM && (message.getFlag(MODULE, "request")?.sourceUuid === source.uuid);
+function postedFor(data, source) {
+  const message = game.messages.get(data.messageId ?? "");
+  const request = message?.author?.isGM ? message.getFlag(MODULE, "request") : null;
+  if ( request?.sourceUuid !== source.uuid ) return false;
+  return (request.skill === data.skill) && (request.ability === data.ability)
+    && ((request.secrets?.[0] ?? null) === data.secret) && (request.pageUuid === data.pageUuid);
 }
 
 function secretText(page, ids) {
@@ -696,14 +705,6 @@ async function rollFromCard(event, message, button) {
   } finally { button.disabled = false; }
 }
 
-Hooks.on("renderChatMessageHTML", (message, html) => {
-  const button = html.querySelector("[data-bb-request]");
-  if ( !button || !message.getFlag(MODULE, "request") ) return;
-  button.addEventListener("click", event => {
-    event.preventDefault();
-    if ( !button.disabled ) rollFromCard(event, message, button);
-  });
-});
 async function offerShare(data) {
   const source = await fromUuid(data.sourceUuid ?? "");
   const lorePage = data.pageUuid ? await fromUuid(data.pageUuid) : null;
