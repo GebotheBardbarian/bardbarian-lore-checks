@@ -1,0 +1,39 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add a History check, DC 15, to a journal page
+        2. Log in as a player and click it
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: Foundry 14.371, dnd5e 6.1.2, Lore Checks 0.8.2
+    validations:
+      required: true
+  - type: textarea
+    id: modules
+    attributes:
+      label: Other active modules
+      description: Does it still happen with only Lore Checks enabled? Find the Culprit can help with this.
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Press F12, open the Console tab, and paste any red errors.
+      render: text
