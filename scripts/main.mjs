@@ -835,6 +835,14 @@ async function insertLoreCheck(menu) {
       };
       form.elements.type.addEventListener("change", sync);
       sync();
+      // Keep the dialog open if a page check has no page yet.
+      form.querySelector('button[data-action="ok"]')?.addEventListener("click", event => {
+        if ( (form.elements.type.value !== "page") || form.elements.pageId.value || form.elements.uuid.value.trim() ) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        ui.notifications.warn(L("Insert.NoPage"));
+        form.elements.pageId.focus();
+      }, { capture: true });
     },
     rejectClose: false
   });
