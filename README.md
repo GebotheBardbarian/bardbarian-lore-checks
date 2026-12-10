@@ -80,20 +80,13 @@ The **Lore Tracker** button at the top of the Journal sidebar lists every check 
 
 ## FAQ
 
-**"A GM must be logged in to make lore checks."**
-The GM's client records rolls and reveals lore, so a GM or Assistant GM has to be connected.
-
-**"You need to select your character in User Configuration first."**
-Assign the player a character, or have them select a token they own.
-
-**I hid the lore, but a player can still open the page.**
-The page's ownership for All Players lets them see it. Set it to None. A warning triangle beside the check flags this.
-
-**Players click a check and nothing happens.**
-In **Configure Permissions**, make sure the Player role has **Query Users**. Lore Checks uses it to send rolls to the GM. It's on by default.
-
-**Can a player reroll for a higher tier?**
-Not on their own. Click their green name to hide the lore, then they can roll again.
+| Problem | Fix |
+|---|---|
+| "A GM must be logged in to make lore checks." | A GM or Assistant GM has to be connected. Their client records rolls and reveals lore |
+| "You need to select your character in User Configuration first." | Assign the player a character, or have them select a token they own |
+| Players click a check and nothing happens | In **Configure Permissions**, give the Player role **Query Users**. It's on by default |
+| A player can still open a hidden lore page | Set the page's ownership for All Players to None. A warning triangle beside the check flags this |
+| A player wants to reroll for a higher tier | Click their green name to hide the lore, then they can roll again |
 
 ## License
 
