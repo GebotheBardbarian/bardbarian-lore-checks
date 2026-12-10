@@ -48,8 +48,8 @@ You can also type a check yourself:
 
 ## Requirements
 
-- Foundry VTT v13 or later (verified on v14)
-- dnd5e 5.0 or later
+- Foundry VTT v14 or later
+- dnd5e 6.0 or later
 - A GM must be logged in for checks to record and reveal lore
 
 ## License

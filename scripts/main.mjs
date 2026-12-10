@@ -118,26 +118,20 @@ Hooks.on("renderJournalDirectory", (app, html) => {
 function lookupKey(type, value) {
   if ( !value ) return undefined;
   if ( value in CONFIG.DND5E[type] ) return value;
-  const slug = value.slugify({ strict: true });
+  const slug = String(value).slugify({ strict: true });
   const found = CONFIG.DND5E.enrichmentLookup[type][slug];
   return found ? (found.key ?? slug) : undefined;
 }
 
+/** Reads the same syntax as dnd5e's [[/check]] links, plus dc tiers, page, secret, adv, and hidedc. */
 function parseConfig(text) {
-  const config = {};
-  const dcs = [];
-  for ( const part of text.match(/(?:[^\s"]+|"[^"]*")+/g) ?? [] ) {
-    const [key, value] = part.replace(/"/g, "").split("=");
-    if ( value !== undefined ) config[key.toLowerCase()] = value;
-    else if ( key.toLowerCase() === "hidedc" ) config.hideDC = true;
-    else if ( Number.isNumeric(key) ) dcs.push(Number(key));
-    else if ( lookupKey("skills", key) ) config.skill = lookupKey("skills", key);
-    else if ( lookupKey("abilities", key) ) config.ability = lookupKey("abilities", key);
-  }
-  config.skill = lookupKey("skills", config.skill);
+  const config = dnd5e.enrichers.parseCheckConfig(dnd5e.enrichers.parseConfig(text));
+  config.skill = lookupKey("skills", config.skill[0]);
   config.ability = lookupKey("abilities", config.ability);
-  config.dcs = [...list(config.dc).map(Number), ...dcs].filter(Number.isFinite);
+  config.hideDC = !!(config.hidedc || config.hideDC);
+  config.dcs = list(config.dc).map(Number).filter(Number.isFinite);
   config.dc = config.dcs.length ? Math.min(...config.dcs) : undefined;
+  config.page = config.page ? String(config.page) : undefined;
   config.secrets = list(config.secret);
   config.secret = config.secrets[0];
   config.adv = list(config.adv).map(s => s.slugify({ strict: true })).filter(Boolean);
@@ -782,19 +776,10 @@ function editedPage(menu) {
 }
 
 async function advantageOptions() {
-  const groups = Object.fromEntries(ADVANTAGE_TYPES.map(t => [t, new Map()]));
-  const add = ({ type, name, system }) => {
-    if ( !ADVANTAGE_TYPES.includes(type) ) return;
-    const id = system?.identifier || name.slugify({ strict: true });
-    if ( id && !groups[type].has(id) ) groups[type].set(id, name);
-  };
-  game.items.forEach(add);
-  for ( const pack of game.packs.filter(p => p.documentName === "Item") ) {
-    (await pack.getIndex({ fields: ["system.identifier"] })).forEach(add);
-  }
-  return ADVANTAGE_TYPES.map(type => ({
-    label: game.i18n.localize(`TYPES.Item.${type}Pl`),
-    options: [...groups[type]].sort((a, b) => a[1].localeCompare(b[1]))
+  await dnd5e.registry.ready;
+  return ["backgrounds", "classes", "subclasses", "species"].map(key => ({
+    label: dnd5e.registry[key].label,
+    options: dnd5e.registry[key].options.map(o => [o.value, o.label])
   })).filter(g => g.options.length);
 }
 
