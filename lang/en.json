@@ -29,31 +29,31 @@
     "Label": "{check} DC {dc}",
     "LoreTag": "Lore Check: {label}",
     "Tooltip": {
-      "Roll": "Roll to see what you know.",
-      "RollAdv": "Roll to see what you know. Your {source} gives you advantage.",
-      "RollGM": "Roll for your selected tokens.",
-      "Tiers": "Tiers at DC {dcs}.",
+      "Roll": "Roll to see what you recall.",
+      "RollAdv": "Roll to see what you recall. Your {source} gives you advantage.",
+      "RollGM": "Roll for selected tokens.",
+      "Tiers": "Tiered DCs: {dcs}.",
       "AdvFor": "Advantage for {list}.",
-      "Known": "You know this. Click to read it.",
-      "KnownSecret": "You know this: see below.",
+      "Known": "You know this. Click to read the lore.",
+      "KnownSecret": "You know this. It's shown below.",
       "Locked": "You don't recall this information. You'll have to jog your memory.",
-      "Share": "Share this lore with the party",
-      "Open": "Open the lore page",
+      "Share": "Share lore with the party",
+      "Open": "Open lore page",
       "Post": "Post this check to chat",
       "DCHidden": "Players don't see the DC.",
-      "KnownPassed": "{name} knows this lore ({check} {total}). Click to hide it from them again.",
+      "KnownPassed": "{name} knows this lore ({check} {total}). Click to hide it again.",
       "KnownShared": "{name} knows this lore (shared). Click to hide it from them again.",
       "Unlock": "{name} failed ({check} {total}). Click to let them try again.",
-      "Visible": "Every player can already see the lore page. Set its ownership for All Players to None to hide it."
+      "Visible": "Every player can already see this lore page. Set its ownership for All Players to None to hide it."
     },
     "Warn": {
-      "NoGM": "A GM needs to be logged in for lore checks.",
-      "NoActor": "Set your character in User Configuration first.",
+      "NoGM": "A GM must be logged in to make lore checks.",
+      "NoActor": "You need to select your character in User Configuration first.",
       "NoToken": "Select a token to roll for.",
-      "Locked": "{name} already failed this check.",
+      "Locked": "{name} has already failed this check.",
       "Missing": "The lore for this check can't be found.",
-      "NoParty": "No players have an assigned character to share with.",
-      "StillVisible": "{name} can still see the lore page, because its ownership for All Players lets them."
+      "NoParty": "No players have assigned characters to share with.",
+      "StillVisible": "{name} can still see the lore page because its All Players ownership allows it."
     },
     "Notify": {
       "Pass": "{name} recalls something.",
@@ -65,7 +65,7 @@
       "Known": "You already know this.",
       "Shared": "Lore shared with the party.",
       "Unlocked": "{name} can try again.",
-      "Hidden": "Lore hidden from {name} again."
+      "Hidden": "Lore hidden from {name}."
     },
     "Chat": {
       "Recalled": "You recall something:",
@@ -79,9 +79,9 @@
       "Roll": "Roll {check}"
     },
     "KnownBy": " · Known by {list}",
-    "KnownByNone": " · Known by no one yet",
+    "KnownByNone": " · No one knows this yet",
     "ShareDialog": {
-      "Title": "Share with Party?",
+      "Title": "Share Lore with Party?",
       "Body": "<strong>{name}</strong> passed “{check}” ({topic}). Share this lore with the whole party?",
       "Manual": "Share this lore with every character in the party?",
       "Yes": "Share",
