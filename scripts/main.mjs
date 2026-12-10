@@ -2,7 +2,6 @@
 // Usage: @LoreCheck[his dc=15 page=<page id or UUID>]{Label} or @LoreCheck[his dc=10,15 secret=<id>,<id>]{Label}
 
 const MODULE = "bardbarian-lore-checks";
-const SOCKET = `module.${MODULE}`;
 const PATTERN = /@LoreCheck\[(?<config>[^\]]+)](?:{(?<label>[^}]+)})?/gi;
 const ADVANTAGE_TYPES = ["background", "class", "subclass", "race"];
 const ICON = "fa-solid fa-book-open-reader";
@@ -25,6 +24,9 @@ Hooks.once("init", () => {
     });
   }
 
+  CONFIG.queries[`${MODULE}.record`] = (data, { user }) => handleRequest(data, user);
+  CONFIG.queries[`${MODULE}.unlockActor`] = (data, { user }) => onRestUnlock(data, user);
+
   CONFIG.TextEditor.enrichers.push({
     id: `${MODULE}.lore-check`, pattern: PATTERN, enricher: enrichLoreCheck, onRender: onRenderLoreCheck
   });
@@ -37,12 +39,6 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", () => {
-  game.socket.on(SOCKET, data => {
-    if ( (data?.action === "offerShare") && game.user.isGM ) offerShare(data);
-    else if ( !isActiveGM() ) return;
-    else if ( data?.action === "record" ) handleRequest(data);
-    else if ( data?.action === "unlockActor" ) onRestUnlock(data);
-  });
   game.modules.get(MODULE).api = { openTracker: () => LoreTracker.open() };
 });
 
@@ -56,9 +52,7 @@ for ( const hook of ["createJournalEntryPage", "updateJournalEntryPage", "delete
 
 Hooks.on("dnd5e.restCompleted", (actor, result, config) => {
   if ( (config?.type !== "long") || !setting("unlockLongRest") ) return;
-  const request = { action: "unlockActor", actorUuid: actor.uuid, userId: game.user.id };
-  if ( isActiveGM() ) onRestUnlock(request);
-  else game.socket.emit(SOCKET, request);
+  askGM("unlockActor", { actorUuid: actor.uuid });
 });
 
 function onClassItem(item) {
@@ -546,12 +540,10 @@ async function rollCheck(event, check, { source, lorePage, secrets, root=documen
     else note = messageId ? "Notify.YouPassChat" : lorePage ? "Notify.YouPassPage" : "Notify.YouPassSecret";
     ui.notifications.info(L(note, { name: actor.name }));
 
-    const request = {
-      action: "record", userId: game.user.id, actorUuid: actor.uuid, sourceUuid: source.uuid,
-      pageUuid: lorePage?.uuid ?? null, secret: secrets[0] ?? null, skill, ability, total: roll.total, messageId
-    };
-    if ( isActiveGM() ) await handleRequest(request);
-    else game.socket.emit(SOCKET, request);
+    askGM("record", {
+      actorUuid: actor.uuid, sourceUuid: source.uuid, pageUuid: lorePage?.uuid ?? null,
+      secret: secrets[0] ?? null, skill, ability, total: roll.total, messageId
+    });
   }
 }
 
@@ -559,8 +551,13 @@ async function rollCheck(event, check, { source, lorePage, secrets, root=documen
 /*  GM side                                     */
 /* -------------------------------------------- */
 
-async function handleRequest(data) {
-  const user = game.users.get(data.userId);
+/** Sends a request to the active GM, who records rolls and grants lore. */
+function askGM(name, data) {
+  return game.users.activeGM?.query(`${MODULE}.${name}`, data)
+    .catch(err => console.error(`${MODULE} | ${name} failed:`, err));
+}
+
+async function handleRequest(data, user) {
   const actor = await fromUuid(data.actorUuid ?? "");
   const source = await fromUuid(data.sourceUuid ?? "");
   const lorePage = data.pageUuid ? await fromUuid(data.pageUuid) : null;
@@ -589,14 +586,7 @@ async function handleRequest(data) {
   await grant(lore, [...users]);
   if ( users.size && (setting("chatCard") || data.messageId) ) await postChatCard(actor, lore, [...users]);
 
-  if ( setting("offerShare") ) {
-    const offer = {
-      action: "offerShare", sourceUuid: source.uuid, pageUuid: lorePage?.uuid ?? null, secret: config.secret ?? null,
-      skill: config.skill ?? null, ability: config.ability ?? null, actorId: actor.id
-    };
-    game.socket.emit(SOCKET, offer);
-    offerShare(offer);
-  }
+  if ( setting("offerShare") ) offerShare(found, lore, actor, total);
 }
 
 /** A player who can't see the source page may still roll from a check the GM posted to chat. */
@@ -608,9 +598,8 @@ function postedFor(data, source) {
     && ((request.secrets?.[0] ?? null) === data.secret) && (request.pageUuid === data.pageUuid);
 }
 
-async function onRestUnlock(data) {
+async function onRestUnlock(data, user) {
   if ( !setting("unlockLongRest") ) return;
-  const user = game.users.get(data?.userId);
   const actor = await fromUuid(data?.actorUuid ?? "");
   if ( user && (actor instanceof Actor) && actor.testUserPermission(user, "OWNER") ) await unlockActor(actor);
 }
@@ -630,21 +619,13 @@ async function unlockActor(actor) {
   if ( count ) ui.notifications.info(L("Notify.Unlocked", { name: actor.name }));
 }
 
-async function offerShare(data) {
-  const source = await fromUuid(data.sourceUuid ?? "");
-  const lorePage = data.pageUuid ? await fromUuid(data.pageUuid) : null;
-  if ( source?.documentName !== "JournalEntryPage" ) return;
-  const found = findCheck(source, { secret: data.secret, pageUuid: lorePage?.uuid, skill: data.skill, ability: data.ability });
-  if ( !found ) return;
-  const { config, label } = found;
-  const passed = source.getFlag(MODULE, `attempts.${config.secret ?? lorePage?.id}.${config.skill ?? config.ability}.${data.actorId}`);
-  if ( !passed?.success || !partyUsers().length ) return;
-
+async function offerShare({ config, label }, { source, lorePage }, actor, total) {
+  if ( !partyUsers().length ) return;
   const body = L("ShareDialog.Body", {
-    name: esc(passed.name), check: esc(label ?? checkLabel(config)), topic: esc(lorePage?.name ?? source.name)
+    name: esc(actor.name), check: esc(label ?? checkLabel(config)), topic: esc(lorePage?.name ?? source.name)
   });
   if ( !await confirmShare(body, ICON) ) return;
-  await grant({ source, lorePage, secrets: passedTiers(config, passed.total) }, partyUsers());
+  await grant({ source, lorePage, secrets: passedTiers(config, total) }, partyUsers());
   ui.notifications.info(L("Notify.Shared"));
 }
 
