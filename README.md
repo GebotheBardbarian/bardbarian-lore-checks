@@ -10,8 +10,8 @@
 - Add a skill or ability check to any journal page. Players roll by clicking it.
 - Only players whose characters pass see the lore, in a Secret block or on a separate page.
 - Use several DCs, such as 10, 15, 20, to reveal more lore on higher rolls.
-- Failed checks stay locked until you unlock them, or until a long rest or level-up.
-- See who knows what, and unlock, hide, or share lore with one click.
+- Failed checks become locked until you unlock them, with optional world settings to unlock after a long rest or level-up.
+- See who knows what, and unlock, hide, or share lore from the page.
 
 **Requires** Foundry v14, dnd5e 6.0 or later, and a logged-in GM.
 
@@ -38,7 +38,7 @@ In the journal editor, click **Add Lore Check** (the book-and-reader icon), choo
 
 ## At the table
 
-**Players** click the check to roll with their assigned character. On a pass, the lore appears and they get a whispered link to it. On a fail, the check grays out.
+**Players** click the check to roll with their assigned character. On a pass, the lore appears and they get a whispered link to it. On a fail, the check grays out until you unlock it.
 
 <img src="docs/images/chat-whisper.png" alt="The roll and the whispered chat card a player gets on a pass" width="300">
 
@@ -57,11 +57,11 @@ In the journal editor, click **Add Lore Check** (the book-and-reader icon), choo
 | Green name | Knows the lore. Click to hide it again |
 | Red name | Failed. Click to let them try again |
 
+![The GM clicks a red name to let a character try again](docs/images/gm-unlock.gif)
+
 Posting a check to chat gives players a Roll button, even if they can't open the journal.
 
 <img src="docs/images/chat-request.png" alt="A lore check posted to chat with a prompt and a Roll Arcana button" width="300">
-
-![The GM clicks a red name to let a character try again](docs/images/gm-unlock.gif)
 
 The **Lore Tracker** button at the top of the Journal sidebar lists every check in your world, with who knows it and who failed.
 
@@ -115,13 +115,17 @@ Assign the player a character, or have them select a token they own.
 **I hid the lore, but a player can still open the page.**
 The page's ownership for All Players lets them see it. Set it to None. A warning triangle beside the check flags this.
 
+**Players click a check and nothing happens.**
+In **Configure Permissions**, make sure the Player role has **Query Users**. Lore Checks uses it to send rolls to the GM. It's on by default.
+
 **Can a player reroll for a higher tier?**
 Not on their own. Click their green name to hide the lore, then they can roll again.
-
-**Can players roll from chat if they can't see the journal?**
-Yes. Post the check to chat with the speech bubble.
 
 **Does it work with other systems?**
 No, only dnd5e.
 
 </details>
+
+## License
+
+MIT
