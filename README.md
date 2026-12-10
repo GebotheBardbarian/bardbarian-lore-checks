@@ -1,57 +1,121 @@
-<!-- Placeholder draft. Rewrite in your own words before publishing. -->
-
 # Bardbarian's Lore Checks
 
-Knowledge checks for journal pages in Foundry VTT (dnd5e). A player rolls a check from a journal page, and if they pass, only they see the lore.
+![Foundry v14](https://img.shields.io/badge/Foundry-v14-informational)
+![dnd5e 6.0+](https://img.shields.io/badge/dnd5e-6.0%2B-red)
 
-## Features
+**Knowledge checks for Foundry VTT journal pages (D&D 5e).** Lore stays hidden until a player passes.
 
-- **Per-player lore.** The lore lives in a Secret block on the same page or on a separate hidden page. A pass reveals it to that player only.
-- **Tiers.** Give a check several DCs, and a roll reveals every tier it meets.
-- **Advantage.** Characters with a chosen background, class, subclass, or species roll with advantage.
-- **One try per skill.** A failed check locks that skill for that lore until the GM unlocks it. Other skills can still try.
-- **GM tools.** Chips next to each check show who knows the lore and who failed. Click one to hide the lore again or unlock a retry.
-- **Post to chat.** Post a check to chat with an optional prompt, and players roll straight from the card.
-- **Lore Tracker.** One window lists every check in the world, who knows it, and who failed.
+![A player rolls a History check from a journal page and the first tier of lore appears](docs/images/player-roll.gif)
 
-## Adding a check
+- Add a skill or ability check to any journal page. Players roll by clicking it.
+- Only players whose characters pass see the lore, in a Secret block or on a separate page.
+- Use several DCs, such as 10, 15, 20, to reveal more lore on higher rolls.
+- Failed checks stay locked until you unlock them, or until a long rest or level-up.
+- See who knows what, and unlock, hide, or share lore with one click.
 
-As a GM, open a journal page in edit mode and click the book icon in the editor toolbar. Pick the check, the DC, and where the lore goes, then click **Add Check**.
+**Requires** Foundry v14, dnd5e 6.0 or later, and a logged-in GM.
 
-You can also type a check yourself:
+## Install
+
+In **Add-on Modules → Install Module**, paste this manifest URL:
 
 ```
-@LoreCheck[his dc=15 page=<page id or UUID>]{Button text}
-@LoreCheck[arc dc=10,15,20 secret=<id>,<id>,<id> adv=sage,wizard hidedc]
+https://github.com/GebotheBardbarian/bardbarian-lore-checks/releases/latest/download/module.json
 ```
 
-| Option | What it does |
-| --- | --- |
-| `his`, `arc`, `int`, ... | The skill or ability to roll |
-| `dc=15` | The DC. List several, like `dc=10,15`, for tiers |
-| `page=` | A page in the same journal (id) or any page (UUID) |
-| `secret=` | The id of a Secret block on the same page, one per tier |
-| `adv=` | Identifiers that give advantage |
-| `hidedc` | Players don't see the DC |
-| `{Button text}` | Optional text for the link |
+## Add a check
+
+In the journal editor, click **Add Lore Check** (the book-and-reader icon), choose a check and DC, and click **Add Check**. Then write your lore in the Secret blocks it adds.
+
+![Adding a tiered History check with the Add Lore Check dialog](docs/images/add-lore-check.gif)
+
+- **Several DCs** (`10, 15, 20`) add one Secret block per tier. A 16 reveals the first two.
+- **Separate journal page** puts the lore on another page and hides that page from players until they pass. Use it for long handouts.
+- **Advantage from** gives advantage to characters with a matching background, class, subclass, or species.
+- **Hide the DC from players** shows them only the check name.
+
+## At the table
+
+**Players** click the check to roll with their assigned character. On a pass, the lore appears and they get a whispered link to it. On a fail, the check grays out.
+
+![The whispered chat card a player gets on a pass](docs/images/chat-whisper.png)
+
+![A failed check, grayed out, with the tooltip "You don't recall this information"](docs/images/player-locked.png)
+
+**The GM** sees every Secret block, plus controls beside each check:
+
+![The GM's view of a page with a tiered check, a page check, and their controls](docs/images/gm-view.png)
+
+| Control | Does |
+|---|---|
+| Check button | Rolls for your selected tokens |
+| Speech bubble | Posts the check to chat, with a Roll button and an optional prompt |
+| Eye | Opens the lore page (separate-page checks) |
+| Group | Shares the lore with the party |
+| Green name | Knows the lore. Click to hide it again |
+| Red name | Failed. Click to let them try again |
+
+![The GM clicks a red name to let a character try again](docs/images/gm-unlock.gif)
+
+The **Lore Tracker** button at the top of the Journal sidebar lists every check in your world, with who knows it and who failed.
+
+![The Lore Tracker window](docs/images/lore-tracker.png)
 
 ## Settings
 
-| Setting | Default |
-| --- | --- |
-| Lock Failed Checks | On |
-| Offer to Share with Party | Off |
-| Chat Card on a Pass | On |
-| Private Rolls | Off |
-| Unlock After a Long Rest | Off |
-| Unlock After a Level-Up | Off |
+| Setting | Default | |
+|---|---|---|
+| Lock Failed Checks | On | Failed checks can't be rerolled until unlocked |
+| Unlock on Long Rest | Off | A long rest unlocks that character's failed checks |
+| Unlock on Level-Up | Off | Gaining a class level does the same |
+| Hide Rolls from Players | Off | Rolls are blind. Players only learn if they recall something |
+| Whisper to Player on Pass | On | Sends the player a chat card linking to the lore |
+| Share with Party (GM Only) | Off | Asks the GM whether to share each pass with the party |
 
-## Requirements
+## Reference
 
-- Foundry VTT v14 or later
-- dnd5e 6.0 or later
-- A GM must be logged in for checks to record and reveal lore
+<details>
+<summary><strong>Syntax</strong></summary>
 
-## License
+The **Add Lore Check** button writes this for you.
 
-MIT
+```
+@LoreCheck[his dc=10,15,20 secret=secret-a1b2,secret-c3d4,secret-e5f6]{What do you know about the Archive?}
+@LoreCheck[arc dc=14 page=6r74N48z8gL86wD2 adv=sage,wizard]
+@LoreCheck[nature dc=12 page=JournalEntry.abc123.JournalEntryPage.def456 hidedc]
+```
+
+| Part | |
+|---|---|
+| Check | Skill or ability, by key or name: `his`, `history`, `int` |
+| `dc=` | One DC, or several for tiers |
+| `secret=` | Secret block ids, one per DC in the same order. Use this or `page=` |
+| `page=` | A page id from the same journal, or a full page UUID |
+| `adv=` | Background, class, subclass, or species identifiers, such as `sage` |
+| `hidedc` | Hides the DC from players |
+| `{text}` | Button text. Defaults to the check and DC |
+
+</details>
+
+<details>
+<summary><strong>FAQ</strong></summary>
+
+**"A GM must be logged in to make lore checks."**
+The GM's client records rolls and reveals lore, so a GM or Assistant GM has to be connected.
+
+**"You need to select your character in User Configuration first."**
+Assign the player a character, or have them select a token they own.
+
+**I hid the lore, but a player can still open the page.**
+The page's ownership for All Players lets them see it. Set it to None. A warning triangle beside the check flags this.
+
+**Can a player reroll for a higher tier?**
+Not on their own. Click their green name to hide the lore, then they can roll again.
+
+**Can players roll from chat if they can't see the journal?**
+Yes. Post the check to chat with the speech bubble.
+
+**Does it work with other systems?**
+No, only dnd5e.
+
+</details>
