@@ -78,33 +78,7 @@ The **Lore Tracker** button at the top of the Journal sidebar lists every check 
 | Whisper to Player on Pass | On | Sends the player a chat card linking to the lore |
 | Share with Party (GM Only) | Off | Asks the GM whether to share each pass with the party |
 
-## Reference
-
-<details>
-<summary><strong>Syntax</strong></summary>
-
-The **Add Lore Check** button writes this for you.
-
-```
-@LoreCheck[his dc=10,15,20 secret=secret-a1b2,secret-c3d4,secret-e5f6]{What do you know about the Archive?}
-@LoreCheck[arc dc=14 page=6r74N48z8gL86wD2 adv=sage,wizard]
-@LoreCheck[nature dc=12 page=JournalEntry.abc123.JournalEntryPage.def456 hidedc]
-```
-
-| Part | |
-|---|---|
-| Check | Skill or ability, by key or name: `his`, `history`, `int` |
-| `dc=` | One DC, or several for tiers |
-| `secret=` | Secret block ids, one per DC in the same order. Use this or `page=` |
-| `page=` | A page id from the same journal, or a full page UUID |
-| `adv=` | Background, class, subclass, or species identifiers, such as `sage` |
-| `hidedc` | Hides the DC from players |
-| `{text}` | Button text. Defaults to the check and DC |
-
-</details>
-
-<details>
-<summary><strong>FAQ</strong></summary>
+## FAQ
 
 **"A GM must be logged in to make lore checks."**
 The GM's client records rolls and reveals lore, so a GM or Assistant GM has to be connected.
@@ -120,11 +94,6 @@ In **Configure Permissions**, make sure the Player role has **Query Users**. Lor
 
 **Can a player reroll for a higher tier?**
 Not on their own. Click their green name to hide the lore, then they can roll again.
-
-**Does it work with other systems?**
-No, only dnd5e.
-
-</details>
 
 ## License
 
