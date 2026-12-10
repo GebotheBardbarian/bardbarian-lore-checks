@@ -3,7 +3,7 @@
 ![Foundry v14](https://img.shields.io/badge/Foundry-v14-informational)
 ![dnd5e 6.0+](https://img.shields.io/badge/dnd5e-6.0%2B-red)
 
-**Knowledge checks for Foundry VTT journal pages (D&D 5e).** Lore stays hidden until a player passes.
+**"What does my character know about that?"** Set up lore checks as Secret blocks in journals. Players roll the check from the journal page or from a chat card, and the lore is revealed only for those who pass.
 
 ![A player rolls a History check from a journal page, gets a 16, and the first two tiers of lore appear](docs/images/player-roll.gif)
 
