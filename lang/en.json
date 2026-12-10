@@ -123,7 +123,7 @@
       "SecretText": "Lore goes here.",
       "SecretTierText": "Lore for DC {dc} goes here.",
       "Ok": "Add Check",
-      "NoPage": "Pick a page for the lore."
+      "NoPage": "Pick a lore page."
     }
   }
 }
