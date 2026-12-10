@@ -1,7 +1,7 @@
 {
   "id": "bardbarian-lore-checks",
   "title": "Bardbarian's Lore Checks",
-  "description": "Bardbarian's knowledge checks for journal pages. A player rolls from a journal page, and on a pass only they see the lore, in a Secret block or a hidden page. A GM must be logged in.",
+  "description": "Knowledge checks for journal pages (D&D 5e). Players roll from the page, and only those who pass see the lore, in a Secret block or a hidden page.",
   "version": "0.8.0",
   "authors": [
     {
