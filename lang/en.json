@@ -1,6 +1,10 @@
 {
   "BBLORE": {
     "Settings": {
+      "needCharacter": {
+        "Name": "Require Complete Character",
+        "Hint": "Prevents players from rolling lore checks until their character has a class, species, and background. (Default: On)"
+      },
       "lockFailed": {
         "Name": "Lock Failed Checks",
         "Hint": "After a character fails a lore check, they can't roll that skill for that lore again until the GM unlocks it. To unlock it, click the character's red name chip beside the check. (Default: On)"
@@ -11,7 +15,7 @@
       },
       "chatCard": {
         "Name": "Whisper to Player on Pass",
-        "Hint": "When a character passes a lore check, their player gets a whispered chat card linking to the lore. (Default: On)"
+        "Hint": "When a character passes a lore check (or learns it from a passive score), their player receives a whispered chat card linking to the lore. (Default: On)"
       },
       "privateRolls": {
         "Name": "Hide Rolls from Players",
@@ -30,7 +34,6 @@
     "LoreTag": "Lore Check: {label}",
     "Tooltip": {
       "Roll": "Roll to see what you recall.",
-      "RollAdv": "Roll to see what you recall. Your {source} gives you advantage.",
       "RollGM": "Roll for selected tokens.",
       "Tiers": "Tiered DCs: {dcs}.",
       "AdvFor": "Advantage for {list}.",
@@ -44,7 +47,10 @@
       "KnownPassed": "{name} knows this lore ({check} {total}). Click to hide it again.",
       "KnownShared": "{name} knows this lore (shared). Click to hide it again.",
       "Unlock": "{name} failed ({check} {total}). Click to let them try again.",
-      "Visible": "Every player can already see this lore page. Set its ownership for All Players to None to hide it."
+      "Visible": "Every player can already see this lore page. Set its ownership for All Players to None to hide it.",
+      "RollMore": "You already know part of this. Roll to see what else you remember.",
+      "Passive": "Check passive scores",
+      "KnownPassive": "{name} learned this from a passive score (Passive {check}: {total}). Click to hide it again."
     },
     "Warn": {
       "NoGM": "A GM must be logged in to make lore checks.",
@@ -52,7 +58,8 @@
       "NoToken": "Select a token to roll for.",
       "Locked": "{name} has already failed this check.",
       "Missing": "The lore for this check can't be found.",
-      "NoParty": "No players have assigned characters to share with.",
+      "NotSaved": "The roll couldn't be saved, so no lore was revealed.",
+      "NoParty": "No players have characters assigned.",
       "StillVisible": "{name} can still see the lore page because its All Players ownership allows it."
     },
     "Notify": {
@@ -65,11 +72,14 @@
       "Known": "You already know this.",
       "Shared": "Lore shared with the party.",
       "Unlocked": "{name} can try again.",
-      "Hidden": "Lore hidden from {name}."
+      "Hidden": "Lore hidden from {name}.",
+      "YouFailMore": "You don't remember anything else.",
+      "Passive": "Lore revealed to {list}."
     },
     "Chat": {
       "Recalled": "You recall something:",
-      "ShowLore": "Show the lore"
+      "ShowLore": "Show the lore",
+      "Shared": "Your GM shared some lore with you:"
     },
     "PostDialog": {
       "Title": "Post Lore Check to Chat",
@@ -98,7 +108,14 @@
       "Known": "Known by",
       "Failed": "Failed by",
       "SecretLore": "Secret blocks ({count})",
-      "Missing": "Missing page"
+      "Missing": "Missing page",
+      "Show": "Show",
+      "NoneLeft": "No matching checks found.",
+      "Filter": {
+        "all": "All checks",
+        "unknown": "Unlearned checks",
+        "failed": "Failed (not yet learned)"
+      }
     },
     "Insert": {
       "Title": "Add Lore Check",
@@ -124,6 +141,102 @@
       "SecretTierText": "Lore for DC {dc} goes here.",
       "Ok": "Add Check",
       "NoPage": "Pick a lore page."
+    },
+    "Lock": {
+      "Title": "Hidden Text Lock",
+      "Open": "Manage Hidden Text Lock",
+      "Hint": "Store hidden journal text scrambled, so players can't view it with browser tools. Browsers that have the Key unscramble it automatically.",
+      "LockText": "Lock Hidden Text",
+      "UnlockText": "Unlock Text",
+      "IsLocked": "Hidden text locked.",
+      "ConfirmLock": "Lock the hidden text in this journal? A browser that has the Key can still read and edit it as usual.",
+      "ConfirmUnlock": "Unlock the text? Journals: {count}. Players can view hidden text with browser tools again, but Foundry still hides it.",
+      "Locked": "Pages locked: {count}.",
+      "Unlocked": "Pages unlocked: {count}.",
+      "SomeFailed": "Some text couldn't be changed ({count}) and was left as is.",
+      "SaveKey": "Save Recovery File",
+      "UnlockAll": "Unlock Everything",
+      "KeyAdded": "Key added. This browser can now read locked text.",
+      "NoKeyHere": "This text is locked, and this browser is missing the Key. Add it in Lore Checks' Hidden Text Lock settings.",
+      "AskGM": "This lore is scrambled. You can read it once a GM with the Key is online.",
+      "NeedKeyToEdit": "This journal is locked and this browser is missing the Key, so your changes weren't saved. Add the Key in Lore Checks' Hidden Text Lock settings.",
+      "KeyTaken": "Another GM just created this world's Key, so yours wasn't used. Delete the recovery file you just downloaded and ask that GM for theirs.",
+      "WrongKey": "That file doesn't contain this world's Key.",
+      "NotSecure": "Hidden Text Lock only works when Foundry is accessed via localhost or over HTTPS.",
+      "Status": {
+        "Ready": "This browser has the Key.",
+        "NoKey": "This browser doesn't have this world's Key. Add it from your recovery file in Lore Checks' Hidden Text Lock settings.",
+        "None": "No text locked yet.",
+        "Count": "Locked journals: {count}.",
+        "How": "To lock a journal, right-click it in the Journal tab and choose Lock Hidden Text.",
+        "Open": "Journals with hidden text not yet locked: {count}."
+      },
+      "KeyMade": {
+        "Title": "Keep Your Recovery File",
+        "Body": "Foundry just downloaded your recovery file, which holds the Key. Move it somewhere private, outside Foundry's Data folder. If you clear this browser's data and don't have the file, locked text CANNOT be recovered.",
+        "Yes": "I Have Saved the File",
+        "No": "Cancel"
+      },
+      "AddKey": {
+        "Title": "Add Key from File",
+        "Body": "Choose the recovery file that holds this world's Key.",
+        "Ok": "Add Key"
+      },
+      "Reset": {
+        "Title": "Forget This Key",
+        "Body": "Forget this world's Key? Nothing in your journals is currently locked, but a locked copy in a compendium or export would need the recovery file."
+      },
+      "LockAll": "Lock Everything Hidden",
+      "Locking": "Locking hidden text…",
+      "Unlocking": "Unlocking hidden text…",
+      "ConfirmLockAll": "Lock the hidden text in every journal? Journals: {count}. A browser that has the Key can still read and edit them as usual. Back up your world first!"
+    },
+    "Phone": {
+      "Recalled": "You recall something",
+      "Shared": "Your GM shared some lore with you",
+      "YouPass": "You recall something.",
+      "Check": "{check} Check",
+      "Advantage": "Your {source} gives you advantage.",
+      "NoText": "Nothing to read here yet. Ask your GM to reveal it to you.",
+      "NotSaved": "Your roll couldn't be saved, so no lore was revealed. Please let your GM know.",
+      "More": "You already know part of this. Roll to see what else you remember."
+    },
+    "Passive": {
+      "Title": "Check Passive Scores",
+      "Hint": "Selected characters learn this lore without rolling. Nobody else is notified.",
+      "HintTiers": "Selected characters learn only the DC {dc} lore without rolling, and can still roll for the rest. Nobody else is notified.",
+      "Knows": "Already knows this",
+      "Failed": "Failed check ({total})",
+      "Reveal": "Reveal Lore",
+      "Unmade": "Incomplete character"
+    },
+    "Reuse": {
+      "Title": "Reuse This Check",
+      "Journal": "Journal",
+      "Page": "Page",
+      "HintSecret": "Adds this check to the bottom of the page. On a different page, it brings its own copy of the Secret blocks, which nobody has learned yet.",
+      "HintPage": "Adds this check to the bottom of the page, linking to the same lore page.",
+      "NoPage": "Select a page.",
+      "OneDC": "Enter a single DC.",
+      "DCCount": "Enter {count} DCs (one for each Secret block).",
+      "Twin": "That page already has a check using {check} for this lore. Choose a different skill, ability, or page.",
+      "NotLocked": "The selected page isn't locked, so players could view the copied lore with browser tools. Copy it anyway?",
+      "CopyAnyway": "Copy Anyway",
+      "Done": "Check added to the bottom of {page}."
+    },
+    "Diary": {
+      "Heading": "Lore Learned",
+      "Learned": "Learned lore: {lore}",
+      "Rolled": "{check} {total}",
+      "Passive": "Passive {check} ({total})",
+      "Shared": "Shared with the party"
+    },
+    "Unmade": {
+      "None": "Create your character first to see what they know.",
+      "Missing": "Finish setting up your character to see what they know. Still missing: {list}.",
+      "Class": "class",
+      "Species": "species",
+      "Background": "background"
     }
   }
 }

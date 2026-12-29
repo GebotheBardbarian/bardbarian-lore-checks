@@ -1,19 +1,20 @@
 /* Bardbarian's Lore Checks */
+.bb-lore-check .bb-lore-roll i { color: var(--bard-accent); }
 .bb-lore-check .bb-lore-gm { margin-left: 0.3em; }
 .bb-lore-check .bb-lore-gm::before,
 .bb-lore-check .bb-lore-try::before { content: none !important; display: none !important; }
 .bb-lore-check .bb-lore-warn { margin-left: 0.35em; color: var(--color-level-warning, #ee9b3a); }
 .bb-lore-check .bb-lore-try {
-  margin-left: 0.4em; padding: 0 0.35em; border-radius: 3px;
+  margin-left: 0.4em; padding: 0 0.35em; border-radius: 7px;
   font-size: var(--font-size-12, 12px); font-style: italic; white-space: nowrap; opacity: 0.85;
   border: 1px solid currentColor; cursor: pointer;
 }
 .bb-lore-check .bb-lore-try i { margin-right: 0.25em; font-style: normal; }
-.bb-lore-check .bb-lore-try.bb-pass { color: var(--color-level-success, #3c9a3c); }
+.bb-lore-check .bb-lore-try.bb-pass { color: var(--bard-good); }
 .bb-lore-check .bb-lore-try.bb-pass:hover i::before { content: "\f070"; } /* eye-slash */
-.bb-lore-check .bb-lore-try.bb-fail { color: var(--color-level-error, #c0392b); }
+.bb-lore-check .bb-lore-try.bb-fail { color: var(--bard-bad); }
 .bb-lore-check .bb-lore-try.bb-fail:hover i::before { content: "\f3c1"; } /* lock-open */
-.bb-lore-check.bb-known .bb-lore-roll i { color: var(--color-level-success, #3c9a3c); }
+.bb-lore-check.bb-known .bb-lore-roll i { color: var(--bard-good); }
 .bb-lore-check.bb-known .bb-lore-roll i::before { content: "\f518"; } /* book-open */
 .bb-lore-check.bb-locked .bb-lore-roll { opacity: 0.55; cursor: not-allowed; }
 .bb-lore-check.bb-missing .bb-lore-roll { opacity: 0.55; text-decoration: line-through; }
@@ -21,16 +22,17 @@
 /* Secret blocks that hold lore (GM view and editor) */
 section.secret.bb-lore-block {
   --bb-lore-accent: #c9a227;
-  border-left: 3px solid var(--bb-lore-accent);
   background: color-mix(in srgb, var(--bb-lore-accent) 12%, transparent);
-  padding-left: 0.6em;
+  padding: 0 0.6em;
+  border: 0;
+  border-radius: 5px;
 }
 section.secret.bb-lore-block::after {
   content: attr(data-lore-check) attr(data-lore-known);
   display: block; margin: 0.1em 0 0.4em; /* at the bottom, clear of the core Reveal button */
-  font-size: var(--font-size-11, 11px); font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase;
-  color: var(--bb-lore-accent);
+  font-size: var(--font-size-12, 12px); font-weight: bold; opacity: 0.8;
 }
+section.secret.bb-lore-block > .bard-sword { margin: 0 -0.2em; }
 /* Hide core's Reveal button, since lore is revealed per character */
 section.secret.bb-lore-block > button.reveal { display: none; }
 
@@ -41,8 +43,17 @@ section.secret.bb-lore-recalled::after { content: none; display: none; }
 /* Add Lore Check dialog */
 .bb-lore-insert .hint { font-size: var(--font-size-12, 12px); opacity: 0.8; }
 
+/* Check Passive Scores dialog */
+.bb-lore-passive-row { display: flex; align-items: center; gap: 0.5em; padding: 0.3em 0; border-top: 1px solid var(--bard-line); }
+.bb-lore-passive-row > span { flex: 1; }
+.bb-lore-passive .bb-lore-sub { color: var(--bard-soft); font-size: var(--font-size-12, 12px); }
+.bb-lore-passive .hint { font-size: var(--font-size-12, 12px); }
+
 /* Chat cards */
 .bb-lore-card p { margin: 0.2em 0; }
+.bb-lore-card-title { font: 400 18px/1.2 var(--bard-title-font); }
+.bb-lore-card-title strong { font-weight: 400; }
+.bb-lore-card-title i { color: var(--bard-accent); }
 .bb-lore-card details.bb-lore-text { margin-top: 0.3em; }
 .bb-lore-card details.bb-lore-text summary { cursor: pointer; font-weight: bold; }
 .bb-lore-request-prompt { font-style: italic; }
@@ -51,17 +62,26 @@ section.secret.bb-lore-recalled::after { content: none; display: none; }
 /* Lore Tracker */
 .bb-lore-tracker-open { flex: 0 0 100%; }
 .bb-lore-tracker .window-content { overflow-y: auto; gap: 0.75em; }
-.bb-lore-tracker-toolbar { display: flex; justify-content: flex-end; }
+.bb-lore-tracker-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; }
+.bb-lore-tracker-toolbar select { width: auto; margin-left: 0.35em; }
 .bb-lore-tracker-toolbar button { flex: 0 0 auto; width: auto; }
-.bb-lore-tracker h3 { margin: 0 0 0.25em; border-bottom: 1px solid var(--color-border, currentColor); }
+.bb-lore-tracker h3 { margin: 0 0 0.25em; font-size: 20px; }
 .bb-lore-tracker table { width: 100%; border-collapse: collapse; font-size: var(--font-size-13, 13px); }
 .bb-lore-tracker th { text-align: left; }
-.bb-lore-tracker td, .bb-lore-tracker th { padding: 0.25em 0.4em; vertical-align: top; }
-.bb-lore-tracker td a { cursor: pointer; }
-.bb-lore-tracker .bb-lore-sub { display: block; font-size: var(--font-size-11, 11px); opacity: 0.7; }
-.bb-lore-tracker .bb-pass-list { color: var(--color-level-success, #3c9a3c); }
-.bb-lore-tracker .bb-fail-list { color: var(--color-level-error, #c0392b); }
+.bb-lore-tracker td, .bb-lore-tracker th { padding: 0.4em; vertical-align: top; }
+.bb-lore-tracker thead { background: var(--bard-header); color: var(--bard-soft); }
+.bb-lore-tracker tbody tr { background: none; border-top: 1px solid var(--bard-line); }
+.bb-lore-tracker td a { color: var(--bard-accent-text); cursor: pointer; }
+.bb-lore-tracker .bb-lore-sub { display: block; color: var(--bard-soft); font-size: var(--font-size-12, 12px); }
+.bb-lore-tracker .bb-pass-list { color: var(--bard-good); }
+.bb-lore-tracker .bb-fail-list { color: var(--bard-bad); }
 .bb-lore-tracker .bb-lore-empty { opacity: 0.7; font-style: italic; }
 
 /* Settings */
 .bb-lore-disabled { opacity: 0.5; }
+
+/* Text locking */
+.bb-lore-locked { font-style: italic; opacity: 0.8; }
+.bb-lore-lock-icon { flex: 0 0 auto; margin: 0 0.5em 0 auto; opacity: 0.6; font-size: var(--font-size-12, 12px); }
+.bb-lore-locks .window-content { gap: 0.5em; }
+.bb-lore-locks p { margin: 0; }

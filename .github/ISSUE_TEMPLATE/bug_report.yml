@@ -23,7 +23,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: Foundry 14.371, dnd5e 6.1.2, Lore Checks 0.8.2
+      placeholder: Foundry 14.371, dnd5e 6.1.2, Lore Checks 0.12.2
     validations:
       required: true
   - type: textarea

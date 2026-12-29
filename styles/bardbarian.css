@@ -1,0 +1,183 @@
+/*
+ * The look every Bardbarian's module shares. Keep this file and assets/ the same in each module.
+ * Anything with the class "bardbarian" gets the --bard values: windows, chat cards, and what's drawn on the map or TV.
+ * Only windows are painted. A skin only has to change the --bard values.
+ */
+@font-face {
+  font-family: "Bardbarian Caudex";
+  src: url("../assets/caudex-bold.woff2") format("woff2");
+  font-display: swap;
+}
+
+.bardbarian {
+  --bard-window: #1d2024;
+  --bard-header: #17191d;
+  --bard-raised: #2a2e34;
+  --bard-hover: #373c44;
+  --bard-well: #121417;
+  --bard-line: #444a52;
+  --bard-text: #eeece6;
+  --bard-soft: #b3b6b8;
+  --bard-accent: #e2b45a;
+  --bard-accent-ink: #1d1504;
+  --bard-accent-text: #f0cd86;
+  --bard-picked: #3a3222;
+  --bard-picked-ink: #ffe6b3;
+  --bard-steel: #5b636d;
+  --bard-warn: #f2c14e;
+  --bard-warn-ink: #2b1c00;
+  --bard-good: #9fdcb0;
+  --bard-bad: #ff9d8a;
+  --bard-title-font: "Bardbarian Caudex", "Palatino Linotype", serif;
+}
+
+.application.bardbarian {
+  --header-height: 44px;
+
+  background: var(--bard-window);
+  border: 1px solid var(--bard-line);
+  border-radius: 8px;
+  color: var(--bard-text);
+
+  &, * { scrollbar-color: var(--bard-steel) transparent; }
+
+  .window-header {
+    background: var(--bard-header);
+    border: 0;
+    border-radius: 7px 7px 0 0;
+    color: var(--bard-text);
+    text-shadow: none;
+  }
+  .window-title { color: inherit; font: 400 22px/1.35 var(--bard-title-font); }
+  .window-header .header-control { color: inherit; }
+  .window-icon { flex: none; width: 28px; }
+  .window-icon::before {
+    content: "";
+    display: block;
+    width: 28px;
+    height: 28px;
+    background: var(--bard-accent);
+    mask: url("../assets/logo-small.svg") center / contain no-repeat;
+  }
+}
+
+/*
+ * Ordinary controls. These rules weigh nothing, so any rule of a module's own wins over them.
+ * Classes: "bard-main" for the one main button, "bard-tabs" for a row of tabs, "bard-dim" for quiet text,
+ * "bard-note" for a tinted note, and "bard-trouble" for a warning.
+ */
+:where(.application.bardbarian .window-content) { background: none; color: inherit; }
+:where(.bardbarian) :where(h1, h2, h3) { border: 0; color: inherit; font-family: var(--bard-title-font); font-weight: 400; }
+:where(.bardbarian) :where(button:not(.header-control)) {
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  background: var(--bard-raised);
+  border: 1px solid var(--bard-line);
+  border-radius: 7px;
+  box-shadow: none;
+  color: var(--bard-text);
+  line-height: 1.15;
+  text-shadow: none;
+}
+:where(.application.bardbarian button:focus:not(:focus-visible)) { outline: none; box-shadow: none; }
+:where(.bardbarian button:not(.header-control, :disabled):hover) { background: var(--bard-hover); color: var(--bard-text); }
+:where(.bardbarian button:disabled) { opacity: 0.45; cursor: default; }
+:where(.bardbarian button[aria-pressed="true"]) { background: var(--bard-picked); border-color: var(--bard-accent); color: var(--bard-picked-ink); font-weight: 700; }
+:where(.bardbarian button.bard-main) { background: var(--bard-accent); border-color: var(--bard-accent); color: var(--bard-accent-ink); font: 400 19px/1.15 var(--bard-title-font); }
+:where(.bardbarian button.bard-main:not(:disabled):hover) { background: var(--bard-accent); color: var(--bard-accent-ink); filter: brightness(1.1); }
+:where(.bardbarian) :where(button, input, select, textarea, a, summary):focus-visible { outline: 3px solid var(--bard-accent); outline-offset: 2px; }
+:where(.bardbarian) :where(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) {
+  background: var(--bard-well);
+  border: 1px solid var(--bard-line);
+  border-radius: 7px;
+  color: var(--bard-text);
+}
+:where(.bardbarian) :where(input, textarea)::placeholder { color: color-mix(in srgb, var(--bard-text) 64%, var(--bard-well)); opacity: 1; }
+:where(.bardbarian) :where(option, optgroup) { background: var(--bard-well); color: var(--bard-text); }
+:where(.bardbarian) :where(input[type="range"]) { accent-color: var(--bard-accent); }
+/* Tick boxes are drawn here, because Foundry's own empty ones nearly vanish on a dark window. */
+:where(.bardbarian) :where(input[type="checkbox"], input[type="radio"]) {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: var(--bard-well);
+  border: 2px solid var(--bard-soft);
+  border-radius: 4px;
+  box-shadow: none;
+}
+:where(.bardbarian) :where(input[type="radio"]) { border-radius: 50%; }
+:where(.bardbarian) :where(input[type="checkbox"], input[type="radio"])::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  width: auto;
+  height: auto;
+  background: var(--bard-accent-ink);
+  clip-path: polygon(8% 52%, 24% 36%, 41% 54%, 77% 14%, 93% 29%, 42% 86%);
+  opacity: 0;
+}
+:where(.bardbarian) :where(input[type="radio"])::before { clip-path: circle(38%); }
+:where(.bardbarian) :where(input[type="checkbox"], input[type="radio"])::after { content: none; }
+:where(.bardbarian) :where(input[type="checkbox"], input[type="radio"]):where(:checked) { background: var(--bard-accent); border-color: var(--bard-accent); }
+:where(.bardbarian) :where(input[type="checkbox"], input[type="radio"]):where(:checked)::before { opacity: 1; }
+:where(.bardbarian) :where(input[type="checkbox"], input[type="radio"]):where(:disabled) { opacity: 0.6; }
+:where(.bardbarian .bard-tabs) { position: relative; display: flex; flex-wrap: wrap; padding: 0 14px 6px; background: var(--bard-header); }
+:where(.bardbarian .bard-tabs button) { flex: 1; background: none; border-color: transparent; color: var(--bard-soft); }
+:where(.bardbarian .bard-tabs button[aria-pressed="true"]) { background: none; border-color: transparent; color: var(--bard-accent-text); }
+:where(.bardbarian .bard-tabs .bard-sword) { flex: 0 0 100%; }
+:where(.bardbarian .bard-dim) { color: var(--bard-soft); }
+:where(.bardbarian .bard-note) { padding: 8px 12px; background: color-mix(in srgb, var(--bard-accent) 12%, transparent); border-radius: 7px; }
+:where(.bardbarian .bard-trouble) { padding: 8px 12px; background: var(--bard-warn); border-radius: 7px; color: var(--bard-warn-ink); }
+
+/* A sword laid along a line. The bright part of its blade runs from --from to --to. */
+.bard-sword {
+  position: relative;
+  flex-shrink: 0;
+  height: 10px;
+  background: linear-gradient(var(--bard-steel), var(--bard-steel)) center / 100% 2px no-repeat;
+}
+.bard-sword::after {
+  content: "";
+  position: absolute;
+  inset: 2px 0;
+  background: var(--bard-accent);
+  clip-path: polygon(var(--from, 0%) 0, calc(var(--to, 100%) - 12px) 0, var(--to, 100%) 50%, calc(var(--to, 100%) - 12px) 100%, var(--from, 0%) 100%);
+}
+
+/* A whole sword under a result: steel while waiting, gold with "good", snapped with "bad". Always say the result in words too. */
+.bard-blade {
+  height: 1em;
+  background: var(--bard-steel);
+  clip-path: polygon(0 32%, 3% 32%, 3% 43%, 14% 43%, 14% 0, 17% 0, 17% 28%, 92% 28%, 100% 50%, 92% 72%, 17% 72%, 17% 100%, 14% 100%, 14% 57%, 3% 57%, 3% 68%, 0 68%);
+}
+.bard-blade.good { background: var(--bard-accent); }
+.bard-blade.bad { clip-path: polygon(0 32%, 3% 32%, 3% 43%, 14% 43%, 14% 0, 17% 0, 17% 28%, 54% 28%, 50% 50%, 55% 72%, 17% 72%, 17% 100%, 14% 100%, 14% 57%, 3% 57%, 3% 68%, 0 68%); }
+
+/* The logo by itself, in the accent color. Set its width and height. */
+.bard-logo { display: inline-block; background: var(--bard-accent); mask: url("../assets/logo-small.svg") center / contain no-repeat; }
+
+/* Light, for whatever sits in a light part of Foundry. Add "theme-dark" to keep something dark, as on the TV. */
+body.theme-light .bardbarian:not(.theme-dark, :not(body).theme-dark *),
+:not(body).theme-light .bardbarian:not(.theme-dark),
+.bardbarian.theme-light {
+  --bard-window: #eceeef;
+  --bard-header: #dde1e4;
+  --bard-raised: #f8f9f9;
+  --bard-hover: #ffffff;
+  --bard-well: #ffffff;
+  --bard-line: #a4abb2;
+  --bard-text: #191b1e;
+  --bard-soft: #4a5057;
+  --bard-accent: #6b4c0d;
+  --bard-accent-ink: #fff6e2;
+  --bard-accent-text: #5d420c;
+  --bard-picked: #ead9b0;
+  --bard-picked-ink: #2c1f02;
+  --bard-steel: #9aa2aa;
+  --bard-good: #17492a;
+  --bard-bad: #9b2312;
+}
